@@ -64,6 +64,8 @@ section{padding:18px 20px}
 #sum{display:flex;align-items:baseline;gap:12px;margin:0}
 #sum b{font-size:44px;line-height:1;font-weight:800;font-stretch:108%}
 #sum span{font-size:18px;color:var(--mute)}
+#tour{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;margin:16px 20px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-weight:600;line-height:1.25}
+#tour:hover{background:var(--soft)}#result #tour{margin:0}.walking #tour{display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 #start{flex:1 1 100%;min-height:52px;font-size:18px}
 #share,#clear{flex:1}
@@ -171,8 +173,9 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
     <ol id="steps"></ol>
   </section>
   <section id="ask" hidden><p id="askt"></p><button class="main" id="useme">Use my current location</button></section>
+  <a id="tour" target="_blank" rel="noopener" href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" hidden></a>
   <section id="browse" class="cat"><div class="chips" id="chips" role="group" aria-label="Type of place"></div><div id="list"></div></section>
-  <footer>Student-made guide, not an official BITS Pilani site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="#edit">Edit map</a></footer>
+  <footer>Student-made guide, not an official BITS Pilani site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" target="_blank" rel="noopener">BITS 360° virtual tour</a>. <a href="#edit">Edit map</a></footer>
   </div>
 </main>
 <main id="edit" hidden>
@@ -428,7 +431,8 @@ g.onpointerup=g.onpointercancel=()=>{if(y0==null)return;y0=null;$('side').classL
 g.onclick=()=>{if(!moved)sheet(snap3==='half'?'full':snap3==='full'?'peek':'half');moved=false}}
 sheet('half');addEventListener('resize',()=>sheet(snap3));
 $('useme').onclick=()=>{from=ME;update(true)};
-function update(fit){
+function update(fit){draw(fit);tour()}
+function draw(fit){
   label();marks.clearLayers();line.clearLayers();cur=null;say('');
   if(fit&&to?.shapes){setLevel(String(to.shapes[0].l))}drawPlans();
   if(from?.me||walking)locate();
@@ -465,6 +469,12 @@ $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
 $('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
+/* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
+const TOUR={'rotunda':['Campus','Rotunda'],'saraswati-temple':['Campus','Saraswati Temple'],'gandhi-statue':['Campus','Gandhi Statue'],'patel-statue':['Campus','Patel Statue'],'rakesh-kapoor-innovation-centre':['Campus','RK Innovation Centre'],'student-activity-centre-sac':['Campus','Student Activity Centre'],'pilani-gallery':['Campus','Pilani Gallery'],'aditya-vikram-birla-memorial':['Campus','Aditya Vikram Birla Memorial'],'main-gate':['Campus','Main Gate'],'clock-tower':['Campus','Clock Tower'],'shiv-ganga':['Campus','Shiv Ganga'],
+'bits-library':['Resources','Library'],'new-academic-building-nab':['Resources','J.C. Chaudhry Auditorium (NAB)'],'medical-centre':['Facilities','Medical Centre'],'all-night-canteen':['Facilities','All Night Canteen'],'food-ministry':['Facilities','Eatery - Food Ministry'],'sky-lab':['Facilities','Eatery - Sky Lab']};
+function tour(){const p=base(to),t=p&&TOUR[slug(p.n)],a=$('tour');a.hidden=!t;if(!t)return;
+  a.innerHTML=`<span class="ic" style="--c:#1c7446">${svg('M2 12c0-3 4-5 10-5s10 2 10 5-4 5-10 5S2 15 2 12zM12 2c3 0 5 4 5 10s-2 10-5 10-5-4-5-10 2-10 5-10z')}</span><span>See it in 360°<small>Opens the BITS virtual tour in a new tab. Choose ${esc(t[0])}, then ${esc(t[1])}.</small></span>`;
+  if($('result').hidden)$('ask').after(a);else $('result').querySelector('.row').after(a)}
 let only='';
 function browse(){const g={};D.places.forEach(p=>(g[p.c]??=[]).push(p));const cs=Object.keys(g).sort();if(only&&!g[only])only='';
   $('chips').innerHTML=['',...cs].map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===only}">${esc(c||'All')}</button>`).join('');
