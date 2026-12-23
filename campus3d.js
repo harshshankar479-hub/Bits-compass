@@ -7,7 +7,9 @@ import {MapControls} from 'three/addons/controls/MapControls.js';
    Outlines below use map pixels (zoom 18) around 28.364 N, 75.587 E. One unit in the scene is one metre:
    x runs east, z runs south, y is up. */
 const PX=.5252, V=(x,y)=>[(x-520)*PX,(y-535)*PX];
-const LL=(a,o)=>[(o-75.587)*97940,(28.364-a)*111195];
+// Where the scene's middle is, and how many metres a degree of longitude is there
+let O=[28.364,75.587],EW=97940,PLAIN=false;
+const LL=(a,o)=>[(o-O[1])*EW,(O[0]-a)*111195];
 const lerp=(a,b,t)=>a+(b-a)*t, mix=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)];
 // Institute building plan, FD-1 plan and NAB plan, each lined up with the map
 const FIT={"fd": [[1.30135, -0.20941], [0.16348, 1.27934], [-640.63564, 39.07562]], "f1": [[1.30135, -0.20941], [0.16348, 1.27934], [-642.56249, 33.72329]], "nab": [[0.11596, 0.78542], [-0.85548, 0.12856], [1151.81803, 89.87663]]};
@@ -18,7 +20,7 @@ const rect=(f,x0,y0,x1,y1)=>[f(x0,y0),f(x1,y0),f(x1,y1),f(x0,y1)];
 const iN=(()=>{const [a,b,c]=FIT.nab,d=a[0]*b[1]-a[1]*b[0];return(x,z)=>{const u=x/PX+520-c[0],v=z/PX+535-c[1];return[(u*b[1]-v*b[0])/d,(v*a[0]-u*a[1])/d]}})();
 const VAL=[650,1415,783,823],STOP=[[650,0],[690,-3],[900,-4],[975,-7.6],[1255,-7.6],[1415,0]];
 const depth=px=>{for(let i=1;i<STOP.length;i++)if(px<=STOP[i][0]){const [a,h]=STOP[i-1],[b,k]=STOP[i];return lerp(h,k,Math.max(0,(px-a)/(b-a)))}return 0};
-const height=(x,z)=>{const [p,q]=iN(x,z);return p>VAL[0]&&p<VAL[1]&&q>VAL[2]&&q<VAL[3]?depth(p):0};
+const height=(x,z)=>{if(PLAIN)return 0;const [p,q]=iN(x,z);return p>VAL[0]&&p<VAL[1]&&q>VAL[2]&&q<VAL[3]?depth(p):0};
 
 /* ---------- materials ---------- */
 const C={cream:'#efe5cf',white:'#f3eee3',red:'#9b3a2b',roof:'#cfc6b5',stone:'#e9e6df',grass:'#7c9a4e',lawn:'#7d9a55',sand:'#c3a077',road:'#80827f',ground:'#a9ac78',dark:'#3b3f45'};
@@ -35,6 +37,8 @@ const S={
  medical:{wall:'#f0e2bd',trim:'#d2694a',draw(g,y){g.fillStyle='#d2694a';g.fillRect(0,y,9,90);g.fillStyle='#4c565c';g.fillRect(34,y+26,22,44);g.fillRect(86,y+26,22,44)}},
  workshop:{wall:'#eceae4',trim:'#d59a5b',draw(g,y,i){if(i===0){g.fillStyle='#dba468';g.fillRect(0,y,128,90)}g.fillStyle='#55626c';g.fillRect(24,y+24,80,34)}},
  sac:{wall:'#e8e0c6',trim:'#7e97a3',draw(g,y){g.fillStyle='#8fa5af';g.fillRect(0,y+66,128,24);g.fillStyle='#4b4a48';g.fillRect(40,y+24,44,38);g.strokeStyle='#8fa5af';g.lineWidth=5;g.strokeRect(38,y+22,48,42)}},
+ modern:{wall:'#e9e4d8',trim:'#c7bda9',draw(g,y){g.fillStyle='#5a6a76';g.fillRect(6,y+26,116,36);g.fillStyle='#e9e4d8';for(const x of[34,62,90])g.fillRect(x,y+26,6,36)}},
+ flats:{wall:'#e8d9bf',trim:'#b9785a',draw(g,y){g.fillStyle='#4f5960';g.fillRect(14,y+26,28,38);g.fillStyle='#8d8579';g.fillRect(62,y+18,52,52);g.fillStyle='#e8d9bf';g.fillRect(60,y+48,56,8);g.fillStyle='#cdbb9b';g.fillRect(60,y+56,56,14)}},
  plain:{wall:'#e9e1cf',trim:'#b98a6a',draw(g,y){g.fillStyle='#59626a';g.fillRect(22,y+28,30,36);g.fillRect(78,y+28,30,36)}},
  nab:{wall:'#e6dcc2',trim:'#e6dcc2',draw(g,y){g.fillStyle='#46505a';g.fillRect(10,y+18,108,58);g.fillStyle='#e6dcc2';for(const x of[36,64,92])g.fillRect(x,y+18,7,58)}}
 };
@@ -182,7 +186,7 @@ function ground(){const b=2900,hole=rect(NAB,VAL[0],VAL[2],VAL[1],VAL[3]);
   g([[548,1366],[742,1336],[786,1640],[592,1672]],C.sand);g([[594,1682],[790,1652],[804,1738],[610,1768]],'#8fae58')}
 const RO=V(527,645);
 function roads(D){const by={};for(const e of D.edges){const a=D.nodes[e[0]],b=D.nodes[e[1]];if(!a||!b)continue;const marg=/marg/i.test(e[2]),k=e[3]?'s':/snake/i.test(e[2])?'p':marg?'m':'o';(by[k]??=[]).push([LL(...a),LL(...b)])}
-  for(const [k,w,c,y]of[['o',4.6,'#8d8e88',.16],['m',8,C.road,.2],['p',2.6,'#cfd0ca',.12],['s',3,'#d9cfb8',.22]]){const P=[];for(const [a,b]of by[k]||[]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;const n=Math.ceil(L/3);for(let i=0;i<n;i++){const p=mix(a,b,i/n),q=mix(a,b,(i+1)/n);if(Math.hypot(p[0]-RO[0],p[1]-RO[1])<28.5)continue;const x=(q[0]-p[0]),z=q[1]-p[1],l=Math.hypot(x,z),o=[-z/l*w/2,x/l*w/2],e=[x/l*w*.12,z/l*w*.12],h=height(...p)+y,j=height(...q)+y;
+  for(const [k,w,c,y]of[['o',4.6,'#8d8e88',.16],['m',8,C.road,.2],['p',2.6,'#cfd0ca',.12],['s',3,'#d9cfb8',.22]]){const P=[];for(const [a,b]of by[k]||[]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;const n=Math.ceil(L/3);for(let i=0;i<n;i++){const p=mix(a,b,i/n),q=mix(a,b,(i+1)/n);if(!PLAIN&&Math.hypot(p[0]-RO[0],p[1]-RO[1])<28.5)continue;const x=(q[0]-p[0]),z=q[1]-p[1],l=Math.hypot(x,z),o=[-z/l*w/2,x/l*w/2],e=[x/l*w*.12,z/l*w*.12],h=height(...p)+y,j=height(...q)+y;
       const A=[p[0]-e[0]+o[0],h,p[1]-e[1]+o[1]],B=[p[0]-e[0]-o[0],h,p[1]-e[1]-o[1]],E=[q[0]+e[0]-o[0],j,q[1]+e[1]-o[1]],F=[q[0]+e[0]+o[0],j,q[1]+e[1]+o[1]];P.push(...A,...E,...B,...A,...F,...E)}}
     if(!P.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));const N=new Float32Array(P.length);for(let i=1;i<N.length;i+=3)N[i]=1;g.setAttribute('normal',new T.BufferAttribute(N,3));mesh(g,mat(c,{side:T.DoubleSide}),{cast:false})}}
 function trees(D){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pts=[];const boxes=picks.map(m=>{m.geometry.computeBoundingBox();m.updateWorldMatrix(true,false);return new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)}).filter(b=>b.max.y>1.5);
@@ -192,6 +196,8 @@ function trees(D){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pts=
   const tp=V(720,1845);const put=(x,z,k)=>{if(Math.hypot(x-tp[0],z-tp[1])<17)return;if(pts.length<1200&&ok(x,z))pts.push([x,z,k])};
   for(const [a,b,m]of segs)if(m&&segs.length<600){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/L,(b[0]-a[0])/L];for(let d=5;d<L;d+=11)for(const o of[-9,9,-17,17]){const p=mix(a,b,d/L);if(rnd()<(Math.abs(o)<10?.85:.45))put(p[0]+n[0]*o+rnd()*3,p[1]+n[1]*o+rnd()*3,1)}}
   const [x0,z0]=V(20,40),[x1,z1]=V(1420,2420);for(let i=0;i<2600;i++){const x=lerp(x0,x1,rnd()),z=lerp(z0,z1,rnd()),u=(x/PX+520),v=(z/PX+535);if(u>555&&u<790&&v>1340&&v<1660&&rnd()<.93)continue;if(u>1000&&v>1290&&v<1800)continue;if(Math.hypot(x-V(772,2218)[0],z-V(772,2218)[1])<76)continue;put(x,z,.8)}
+  plant(pts,rnd)}
+function plant(pts,rnd){if(!pts.length)return;
   const crown=new T.IcosahedronGeometry(1,1),tr=new T.CylinderGeometry(.22,.32,1,5),M=new T.Matrix4(),Q=new T.Quaternion(),c=new T.Color();
   const a=new T.InstancedMesh(crown,new T.MeshLambertMaterial({flatShading:true}),pts.length*3),b=new T.InstancedMesh(tr,mat('#7a634a'),pts.length),up=new T.Vector3(0,1,0);
   pts.forEach(([x,z,k],i)=>{const r=(1.9+rnd()*1.1)*k+.3,h=2.6+rnd()*1.5,w=rnd()*6,hue=.225+rnd()*.055,li=.29+rnd()*.08;
@@ -199,26 +205,57 @@ function trees(D){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pts=
     M.compose(new T.Vector3(x,h/2,z),Q,new T.Vector3(1,h+1,1));b.setMatrixAt(i,M)});
   a.castShadow=true;a.receiveShadow=true;scene.add(a,b)}
 
+/* ---------- any other campus: outlines from OpenStreetMap raised to their number of floors ----------
+   Buildings with a name can be picked. The rest are joined into a few meshes so large campuses stay quick. */
+const join=gs=>{const g=new T.BufferGeometry();for(const [k,n]of[['position',3],['normal',3],['uv',2]]){const a=new Float32Array(gs.reduce((s,q)=>s+q.attributes[k].count*n,0));let o=0;for(const q of gs){a.set(q.attributes[k].array,o);o+=q.attributes[k].array.length}g.setAttribute(k,new T.BufferAttribute(a,n))}return g};
+const within=(p,l)=>{let c=false;l.forEach((a,i)=>{const b=l[(i+1)%l.length];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c});return c};
+function outlines(C,D){const pair=f=>{const r=[];for(let i=0;i<f.length;i+=2)r.push([f[i]/10,f[i+1]/10]);return r},ROOF={modern:'#cfc8ba',flats:'#cdb99c',plain:'#d2c4a8'};
+  const x=C.b.flatMap(b=>[b[3]]).flatMap(pair),ex=[Math.min(...x.map(p=>p[0])),Math.max(...x.map(p=>p[0])),Math.min(...x.map(p=>p[1])),Math.max(...x.map(p=>p[1]))],pad=1800;
+  mesh(flat([[[ex[0]-pad,ex[2]-pad],[ex[1]+pad,ex[2]-pad],[ex[1]+pad,ex[3]+pad],[ex[0]-pad,ex[3]+pad]]],0),mat(C.dry?'#b5a77c':'#a5a978'),{cast:false});
+  for(const [k,f]of C.a)mesh(flat([pair(f)],k==='w'?.1:.07),k==='w'?mat('#5e8794'):mat(k==='p'?'#86a957':'#86a062'),{cast:false}).userData.water=k==='w';
+  const at=D.places.map(p=>[p,LL(p.lat,p.lon)]),used=new Set(),many={},tall={};
+  C.b.forEach(([n,k,name,...f])=>{const L=f.map(pair),same=name&&at.find(([p])=>p.n===name),pt=same||at.find(([p,c])=>!used.has(p.n)&&within(c,L[0]));
+    const st=k==='h'?'flats':k==='a'?'modern':'plain',h=k==='s'?3:n*3.6,w=walls(L,0,h),t=flat(L,h);
+    if(pt){const p=pt[0].n;used.add(p);mesh(w,skin(st,n),{place:p});mesh(t,mat(ROOF[st]),{place:p});return}
+    (many[st+'|'+n]??=[]).push(w);(tall[st]??=[]).push(t.toNonIndexed())});
+  for(const k in many){const [st,n]=k.split('|');mesh(join(many[k]),skin(st,+n))}for(const st in tall)mesh(join(tall[st]),mat(ROOF[st]));
+  return ex}
+// Greenery is decoration: it fills open ground and avoids roads, buildings and water.
+function scatter(C,D,ex){const S=24,busy=new Set(),close=new Set(),key=(x,z)=>Math.round(x/S*4)+','+Math.round(z/S*4),mark=(x,z,r)=>{for(let i=-r;i<=r;i+=S/4)for(let j=-r;j<=r;j+=S/4)busy.add(key(x+i,z+j))};
+  for(const [a,b]of D.edges){const p=LL(...D.nodes[a]),q=LL(...D.nodes[b]),n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/5);for(let i=0;i<=n;i++){const c=mix(p,q,i/n);mark(...c,6);const X=Math.round(c[0]/30),Z=Math.round(c[1]/30);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)close.add(X+u+','+(Z+v))}}
+  const poly=[...C.b.map(b=>b[3]),...C.a.filter(a=>a[0]!=='g').map(a=>a[1])];for(const f of poly){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<f.length;i+=2){a=Math.min(a,f[i]);b=Math.max(b,f[i]);c=Math.min(c,f[i+1]);d=Math.max(d,f[i+1])}for(let x=a/10-4;x<=b/10+4;x+=5)for(let z=c/10-4;z<=d/10+4;z+=5)busy.add(key(x,z))}
+  let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,area=(ex[1]-ex[0])*(ex[3]-ex[2]),n=Math.min(1100,Math.round(area/900)),pts=[];
+  for(let i=0;i<n*9&&pts.length<n;i++){const x=lerp(ex[0]-30,ex[1]+30,rnd()),z=lerp(ex[2]-30,ex[3]+30,rnd());if(!busy.has(key(x,z))&&close.has(Math.round(x/30)+','+Math.round(z/30)))pts.push([x,z,.95])}
+  plant(pts,rnd)}
+
 /* ---------- the view ---------- */
 export function open3d(el,api){
   const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;el.prepend(R.domElement);R.domElement.setAttribute('aria-hidden','true');
   scene=new T.Scene();picks=[];scene.background=new T.Color('#d3e2ea');const haze=scene.fog=new T.Fog('#d3e2ea',520,1900);let sky;
-  {const air=canvas(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f86c4');q.addColorStop(.34,'#83b6dc');q.addColorStop(.49,'#d3e2ea');q.addColorStop(1,'#d3e2ea');g.fillStyle=q;g.fillRect(0,0,w,h)});const d=new T.Mesh(new T.SphereGeometry(3000,24,24),new T.MeshBasicMaterial({map:air,side:T.BackSide,fog:false}));d.renderOrder=-1;scene.add(d);sky=d}
+  {const air=canvas(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f86c4');q.addColorStop(.34,'#83b6dc');q.addColorStop(.49,'#d3e2ea');q.addColorStop(1,'#d3e2ea');g.fillStyle=q;g.fillRect(0,0,w,h)});const d=new T.Mesh(new T.SphereGeometry(api.campus?7000:3000,24,24),new T.MeshBasicMaterial({map:air,side:T.BackSide,fog:false}));d.renderOrder=-1;scene.add(d);sky=d}
   scene.add(new T.HemisphereLight('#dfeefa','#a08f6a',1.75));const sun=new T.DirectionalLight('#fff0d2',2.5);sun.position.set(-330,430,520);sun.target.position.set(60,0,330);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-560,right:560,top:560,bottom:-560,near:50,far:1500});sun.shadow.bias=-.0006;sun.shadow.normalBias=.5;scene.add(sun,sun.target);
-  const g0=scene.children.length;ground();const soil=scene.children[g0];institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294);const r0=scene.children.length;roads(api.data());const t0=scene.children.length;trees(api.data());const paved=new Set(scene.children.slice(r0,t0)),leafy=new Set(scene.children.slice(t0));
+  // api.campus holds the outlines for campuses other than BITS Pilani
+  const C=api.campus;PLAIN=!!C;if(C){O=C.o;EW=111195*Math.cos(C.o[0]*Math.PI/180)}else{O=[28.364,75.587];EW=97940}
+  const g0=scene.children.length;let ex=null;
+  if(C)ex=outlines(C,api.data());else{ground();institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294)}
+  const soil=scene.children[g0],r0=scene.children.length;roads(api.data());const t0=scene.children.length;if(C)scatter(C,api.data(),ex);else trees(api.data());
+  // size of the campus, for the light, the haze and the opening view
+  const wide=C?ex[1]-ex[0]:0,deep=C?ex[3]-ex[2]:0,mid=C?[(ex[0]+ex[1])/2,(ex[2]+ex[3])/2]:null;
+  if(C){const h=Math.max(wide,deep)*.62+60;sun.position.set(mid[0]-h*.8,h*1.1,mid[1]+h*.75);sun.target.position.set(mid[0],0,mid[1]);Object.assign(sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,near:20,far:h*4});sun.shadow.normalBias=Math.max(.5,h/900);haze.near=Math.max(520,h*1.4);haze.far=Math.max(1900,h*4.2)}
+  const paved=new Set(scene.children.slice(r0,t0)),leafy=new Set(scene.children.slice(t0));
   scene.updateMatrixWorld(true);
-  const cam=new T.PerspectiveCamera(42,1,2,4000),ctl=new MapControls(cam,R.domElement);Object.assign(ctl,{enableDamping:true,dampingFactor:.09,maxPolarAngle:1.42,minDistance:25,maxDistance:1300,zoomToCursor:true});
+  const cam=new T.PerspectiveCamera(42,1,2,9000),ctl=new MapControls(cam,R.domElement);Object.assign(ctl,{enableDamping:true,dampingFactor:.09,maxPolarAngle:1.42,minDistance:25,maxDistance:C?Math.max(1300,Math.max(wide,deep)*1.9):1300,zoomToCursor:true});
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   /* names float above their buildings */
   const lab=document.createElement('div');lab.className='l3';el.append(lab);
   const tops={};for(const m of picks){const b=new T.Box3().setFromObject(m),n=m.userData.place;(tops[n]??=new T.Box3()).union(b)}
   const names=Object.entries(tops).map(([n,b])=>{const s=document.createElement('button');s.textContent=n.replace(/ \(.*\)/,'').replace('New Academic Building','NAB').replace('Auditorium','Clock Tower');s.tabIndex=-1;lab.append(s);const c=b.getCenter(new T.Vector3());c.y=b.max.y+3;s.onclick=()=>api.pick(n);
-    return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan|Workshop/.test(n)}});
+    return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan|Workshop/.test(n)||C&&/main|academic|administ|auditorium|gate|hall|hostel|department/i.test(n)}});
   /* The map look: the same buildings as plain peach blocks on a near-black ground, seen from above.
      Each mesh keeps its real material so the two looks can be swapped. */
-  let look='real';const MAP={ground:'#1a232d',park:'#22303c',road:'#2f3d4a',line:'#a9b6c2',block:'#ffc09c'},parts=[];
+  let look='real';const MAP={ground:'#1a232d',park:'#22303c',road:'#2f3d4a',line:'#a9b6c2',block:'#ffc09c',water:'#24465c'},parts=[];
   scene.traverse(m=>{if(!m.isMesh||m.renderOrder===-1)return;const b=new T.Box3().setFromObject(m),p=m.userData.place;
-    const k=leafy.has(m)?null:m===soil?'ground':paved.has(m)?'road':p==='Rotunda'&&m.material.map?'keep':m.castShadow||(p&&b.max.y>.9)?'block':b.max.y>.9?null:'park';
+    const k=leafy.has(m)?null:m===soil?'ground':paved.has(m)?'road':m.userData.water?'water':p==='Rotunda'&&m.material.map?'keep':m.castShadow||(p&&b.max.y>.9)?'block':b.max.y>.9?null:'park';
     parts.push({m,real:m.material,vis:m.visible,k,flat:k&&k!=='keep'?mat(MAP[k],{side:m.material.side}):m.material})});
   // thin pale lines along every road and path
   const thin=[];for(const e of api.data().edges){const a=api.data().nodes[e[0]],b=api.data().nodes[e[1]];if(!a||!b)continue;const p=LL(...a),q=LL(...b);thin.push(p[0],height(...p)+.5,p[1],q[0],height(...q)+.5,q[1])}
@@ -226,7 +263,7 @@ export function open3d(el,api){
   const pinBox=document.createElement('div');pinBox.className='pins';el.append(pinBox);let pins=[];
   function makePins(){pinBox.textContent='';pins=api.data().places.map(q=>{const s=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span'),[c,icon]=api.icon(q);
     i.innerHTML=icon;t.textContent=q.n.replace('New Academic Building (NAB)','NAB').replace(/ \(.*\)/,'');s.title=q.n;s.tabIndex=-1;s.style.setProperty('--c',c);s.append(i,t);s.onclick=()=>api.pick(q.n);pinBox.append(s);
-    const [x,z]=LL(q.lat,q.lon);return{n:q.n,s,t,c:new T.Vector3(x,(tops[q.n]?.max.y||0)+1,z),rank:q.rooms?1:q.c==='Landmark'?2:3,w:t.offsetWidth}})}
+    const [x,z]=LL(q.lat,q.lon);return{n:q.n,s,t,c:new T.Vector3(x,(tops[q.n]?.max.y||0)+1,z),rank:q.rooms?1:q.c==='Academic'&&C?1:q.c==='Landmark'?2:q.c==='Hostel'?3:C&&/atm|bank|shop|store/i.test(q.n)?6:4,w:t.offsetWidth}})}
   function setLook(l){for(const [m,o]of tint)m.material=o;tint=[];look=l;const flatLook=l==='map';el.classList.toggle('maplook',flatLook);
     for(const p of parts){p.m.material=flatLook?p.flat:p.real;p.m.visible=flatLook?!!p.k&&p.vis:p.vis}
     scene.background=new T.Color(flatLook?MAP.ground:'#d3e2ea');scene.fog=flatLook?null:haze;sky.visible=!flatLook;lines.visible=flatLook;
@@ -237,19 +274,21 @@ export function open3d(el,api){
   function placePins(){const w=el.clientWidth,h=el.clientHeight,d=api.dest(),a=api.start(),kept=[],seen=[];
     for(const q of pins){p.copy(q.c).project(cam);q.x=(p.x+1)*w/2;q.y=(1-p.y)*h/2;q.key=q.n===d||q.n===a;const off=p.z>1||q.x<-20||q.x>w+20||q.y<-20||q.y>h+40;q.s.style.visibility=off?'hidden':'visible';
       q.s.classList.toggle('on',q.n===d);q.s.classList.toggle('at',q.n===a&&q.n!==d);q.s.style.transform=`translate(${q.x}px,${q.y}px)`;if(!off)seen.push(q)}
+    if(C&&seen.length>25){const G=[];seen.sort((m,n)=>n.key-m.key||m.rank-n.rank);for(let i=0;i<seen.length;i++){const q=seen[i];if(!q.key&&G.some(o=>Math.abs(o.x-q.x)<24&&Math.abs(o.y-q.y)<28)){q.s.style.visibility='hidden';seen.splice(i--,1)}else G.push(q)}}
     for(const q of [...seen].sort((m,n)=>n.key-m.key||m.rank-n.rank)){const r=[q.x+15,q.y-32,q.x+q.w+22,q.y-8],hit=k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1];
       const no=(r[2]>w-66&&r[1]<300)||r[0]<api.cover()[0]+4||!q.key&&(kept.some(hit)||seen.some(o=>o!==q&&hit([o.x-13,o.y-32,o.x+13,o.y])));q.t.style.visibility=no?'hidden':'inherit';if(!no)kept.push(r)}}
   function place(){if(look==='map')return placePins();const w=el.clientWidth,h=el.clientHeight,[cx,cy]=api.cover(),kept=[],d=api.dest();
     for(const q of [...names].sort((a,b)=>(b.n===d)-(a.n===d)||b.big-a.big||a.c.distanceToSquared(cam.position)-b.c.distanceToSquared(cam.position))){p.copy(q.c);if(q.n===d||q.n===api.start())p.y+=17;p.project(cam);const far=q.c.distanceTo(cam.position),x=(p.x+1)*w/2,y=(1-p.y)*h/2,W=q.s.offsetWidth/2+4;
-      const r=[x-W,y-30,x+W,y];const no=p.z>1||r[0]<cx+6||r[2]>w-64||y<34||y>h-cy-6||(!q.big&&far>420)||far>1050||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
+      const r=[x-W,y-30,x+W,y];const no=p.z>1||r[0]<cx+6||r[2]>w-64||y<34||y>h-cy-6||(!q.big&&far>420)||far>(C?Math.max(1050,Math.max(wide,deep)*1.6):1050)||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
       q.s.style.visibility=no?'hidden':'visible';q.s.classList.toggle('on',q.n===d);if(!no){kept.push(r);q.s.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
   let fly=null;
   function loop(t){raf=0;if(!on)return;if(fly){const k=still?1:Math.min(1,(t-fly.t0)/1100),e=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.a,fly.b,e);ctl.target.lerpVectors(fly.c,fly.d,e);if(k===1)fly=null;dirty=true}
-    const m=ctl.update();if(dirty||m){dirty=false;R.render(scene,cam);place();raf=requestAnimationFrame(loop)}else if(fly)raf=requestAnimationFrame(loop)}
+    const m=ctl.update();if(C){const d=cam.position.distanceTo(ctl.target);haze.near=Math.max(520,d*1.35);haze.far=Math.max(1900,d*4.5)}if(dirty||m){dirty=false;R.render(scene,cam);place();raf=requestAnimationFrame(loop)}else if(fly)raf=requestAnimationFrame(loop)}
   ctl.addEventListener('change',wake);ctl.addEventListener('start',()=>{fly=null});
   const go=(b,d)=>{fly={a:cam.position.clone(),b,c:ctl.target.clone(),d,t0:performance.now()};wake()};
   function size(){const w=el.clientWidth,h=el.clientHeight,[x,y]=api.cover();R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
-  const home=()=>{if(look==='map'){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max(850*el.clientHeight/h,620*el.clientHeight/w)/.768,c=V(610,850);return[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]}
+  const home=()=>{if(C){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max((deep+90)*el.clientHeight/h,(wide+60)*el.clientHeight/Math.max(200,w-130))/.768,c=mid;return look==='map'?[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]:[new T.Vector3(c[0]+k*.05,k*.36*(w<600?1.3:1),c[1]+k*.52*(w<600?1.3:1)),new T.Vector3(c[0],0,c[1]+deep*.06)]}
+    if(look==='map'){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max(850*el.clientHeight/h,620*el.clientHeight/w)/.768,c=V(610,850);return[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]}
     const w=el.clientWidth-api.cover()[0],k=Math.max(1,1.25/(w/el.clientHeight));return[new T.Vector3(...[V(660,1840)[0],215*k,V(660,1840)[1]+60*(k-1)]),new T.Vector3(V(566,860)[0],0,V(566,860)[1])]};
   /* route, destination and your position */
   const live=new T.Group();scene.add(live);let me=null,tint=[];

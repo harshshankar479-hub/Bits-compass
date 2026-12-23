@@ -403,11 +403,12 @@ control('<button id="tomap" aria-label="Campus map" title="Campus map">Map</butt
 // The street map stays underneath for floor plans, editing, and devices without 3D.
 let v3=null,on3=false,busy3=false,look='map',back3=null;
 function setLook3(l){look=l;const b=$('look3'),t=l==='map'?'Realistic 3D view':'Campus map';b.textContent=l==='map'?'3D':'Map';b.title=t;b.setAttribute('aria-label',t);$('three').classList.toggle('maplook',l==='map');v3?.setLook(l)}
-async function show3(on,l=look,auto=false){if(!PIL)return;
+const can3=()=>PIL||CAMP.b>=15;let outl=null;
+async function show3(on,l=look,auto=false){if(!can3())return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();if(!editing)$('tomap').focus({preventScroll:true});return}
   $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await Promise.race([import('./campus3d.js'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!on3)return;v3=m.open3d($('three'),{data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+    try{const m=await Promise.race([import('./campus3d.js'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`);if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
       icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});v3.setLook(look)}
     catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The 2D map has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
@@ -536,7 +537,7 @@ function draw(fit){
 $('swap').onclick=()=>{[from,to]=[to&&!to.me?to:null,from&&!from.me?from:null];stopWalk();update(true)};
 $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
-$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);else if(!on3||look==='real')u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(can3()&&(!on3||look==='real'))u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
 /* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
 const TOUR={'rotunda':['Campus','Rotunda'],'saraswati-temple':['Campus','Saraswati Temple'],'gandhi-statue':['Campus','Gandhi Statue'],'patel-statue':['Campus','Patel Statue'],'rakesh-kapoor-innovation-centre':['Campus','RK Innovation Centre'],'student-activity-centre-sac':['Campus','Student Activity Centre'],'pilani-gallery':['Campus','Pilani Gallery'],'aditya-vikram-birla-memorial':['Campus','Aditya Vikram Birla Memorial'],'main-gate':['Campus','Main Gate'],'clock-tower':['Campus','Clock Tower'],'shiv-ganga':['Campus','Shiv Ganga'],
@@ -712,11 +713,11 @@ function mode(){editing=location.hash==='#edit';if(editing){back3=on3?look:null;
   const v=new URLSearchParams(location.search).get('view'),l=editing?null:first?(v==='2d'?null:v==='3d'?'real':'map'):back3;first=false;update(true);if(l)show3(true,l,true)}
 /* ---------- campus picker ---------- */
 let grp='';
-async function drawCamps(){const L=await campuses(),q=$('cq').value.trim().toLowerCase(),box=$('clist');
+async function drawCamps(){const L=(await campuses())?.filter(c=>!(c.places<3)),q=$('cq').value.trim().toLowerCase(),box=$('clist');
   if(!L){box.innerHTML=`<p>${location.protocol==='file:'?'Other campuses work on the website, not when the file is opened from your computer.':'The list could not load. Check your connection and try again.'}</p>`;return}
   const gs=[...new Set(L.map(c=>c.group))];$('cg').innerHTML=['',...gs].map(g=>`<button type="button" data-g="${esc(g)}" aria-pressed="${g===grp}">${esc(g||'All')}</button>`).join('');
   const hit=L.filter(c=>(!grp||c.group===grp)&&q.split(/\s+/).every(w=>(c.name+' '+c.city+' '+c.group+' '+c.id.replace(/-/g,' ')).toLowerCase().includes(w)));
-  box.innerHTML=hit.map(c=>`<button type="button" data-id="${esc(c.id)}"${c.id===CAMP.id?' aria-current="true"':''}><span>${esc(c.name)}<small>${esc(c.city)}</small></span><em>${c.id===HOME.id?'Rooms and 3D':c.places!=null?`${c.places} places`:''}</em></button>`).join('')||'<p>No campus matches. You can request it below.</p>'}
+  box.innerHTML=hit.map(c=>`<button type="button" data-id="${esc(c.id)}"${c.id===CAMP.id?' aria-current="true"':''}><span>${esc(c.name)}<small>${esc(c.city)}</small></span><em>${c.id===HOME.id?'Rooms and 3D':c.places!=null?`${c.places} places${c.b>=15?', 3D':''}`:''}</em></button>`).join('')||'<p>No campus matches. You can request it below.</p>'}
 const pane=req=>{$('creq').hidden=!req;for(const i of['clist','cfoot','cfind'])$(i).hidden=req;$('ctitle').textContent=req?'Request a campus':'Choose a campus';(req?$('rn'):$('cq')).focus({preventScroll:true})};
 $('where').onclick=()=>{$('cq').value='';$('camp').showModal();pane(false);drawCamps()};
 $('cx').onclick=()=>$('camp').close();$('camp').onclick=e=>{if(e.target===$('camp'))$('camp').close()};
@@ -736,7 +737,7 @@ async function openCampus(){
   if(!ok(d))try{const x=JSON.parse(localStorage.getItem(CK));if(ok(x?.d)&&Date.now()-x.t<30*864e5)d=x.d}catch{}
   if(!ok(d)){say('Loading this campus from OpenStreetMap. The first time can take up to a minute.');const e=await askOsm();if(e){d=osmCampus(e,c.box,c.osm);if(ok(d))try{localStorage.setItem(CK,JSON.stringify({t:Date.now(),d}))}catch{}}}
   if(!ok(d)){say('The map for this campus could not load. Please try again in a few minutes.');return true}
-  ORIG=JSON.stringify(d);D=draft()||d;upgrade();return true}
+  ORIG=JSON.stringify(d);D=draft()||d;upgrade();if(can3())$('to3').closest('.lv').hidden=false;return true}
 function few(){if(!PIL&&D.edges.length&&D.places.length<15&&!to&&!from)say(`Only ${D.places.length} places are named here so far. You can help by adding more on OpenStreetMap.`)}
 if(PIL){try{if(new URLSearchParams(location.search).get('campus'))localStorage.setItem(LAST,HOME.id)}catch{}addEventListener('hashchange',mode);mode()}
 else{for(const b of[$('to3'),document.querySelector('[data-l]')])b.closest('.lv').hidden=true;setLevel('');$('tourl').hidden=true;$('to').placeholder='A place on campus';$('offic').textContent='college';
