@@ -5,13 +5,14 @@ const page=readFileSync('index.html','utf8'),code=page.split('/*osm-start*/')[1]
 const {osmQuery,osmCampus}=new Function(code+';return{osmQuery,osmCampus}')();
 const LIST='campuses/list.json',list=JSON.parse(readFileSync(LIST,'utf8')),only=process.argv.slice(2).filter(Boolean),wait=s=>new Promise(r=>setTimeout(r,s*1000));
 const HOSTS=(process.env.OVERPASS||'https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter').split(' ');
-let failed=[];
+let failed=[];const stop=Date.now()+70*60*1000; // leave time to save what is finished
 for(const c of list){
   const file=`campuses/${c.id}.json`;if(c.id==='bits-pilani')continue;
   if(only.length?!only.includes(c.id):existsSync(file))continue;
+  if(Date.now()>stop){failed.push(c.id);continue}
   if(existsSync(file)&&JSON.parse(readFileSync(file,'utf8')).edited){console.log(c.id,'was edited by hand, kept');continue}
   let done=false;
-  for(let t=0;t<6&&!done;t++){try{
+  for(let t=0;t<6&&!done&&Date.now()<stop;t++){try{
       const r=await fetch(HOSTS[t%HOSTS.length],{method:'POST',headers:{'User-Agent':'CampusCompass/1.0 (https://github.com/'+(process.env.GITHUB_REPOSITORY||'campus-compass')+')'},body:new URLSearchParams({data:osmQuery(c.box,c.osm)}),signal:AbortSignal.timeout(120000)});
       if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.elements?.length)throw Error(j.remark||'empty answer');
       const d=osmCampus(j.elements,c.box,c.osm);if(!d.edges.length)throw Error('no walkways');

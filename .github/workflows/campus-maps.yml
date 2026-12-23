@@ -20,12 +20,14 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: 20}
       - name: Build
         env: {IDS: "${{ inputs.campuses }}"}
         run: node tools/build-campuses.mjs $IDS
       - name: Save
+        if: always()
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           git config user.name "campus-maps"
