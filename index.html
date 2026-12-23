@@ -259,7 +259,7 @@ const $=i=>document.getElementById(i), LAST='campus-compass-campus';
 const REQUESTS='https://github.com/harshshankar479-hub/Bits-compass/issues/new';
 const HOME={id:'bits-pilani',name:'BITS Pilani, Pilani',city:'Pilani, Rajasthan',group:'BITS',box:[28.350,75.582,28.369,75.5935],osm:[]};
 let CAMP=HOME,LISTED=null;
-const campuses=()=>LISTED??=fetch('campuses/list.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{LISTED=null;return null});
+const campuses=()=>LISTED??=fetch('campuses/list.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{LISTED=null;return null});
 const askedFor=(()=>{const q=new URLSearchParams(location.search),c=q.get('campus');if(c)return c;if(!location.search)try{return localStorage.getItem(LAST)||HOME.id}catch{}return HOME.id})();
 const PIL=askedFor===HOME.id,KEY='campus-compass-draft'+(PIL?'':':'+askedFor);
 let ORIG=PIL?$('campus-data').textContent:'{"v":4,"nodes":{},"edges":[],"places":[],"plans":[],"links":[]}';
@@ -408,7 +408,7 @@ async function show3(on,l=look,auto=false){if(!can3())return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();if(!editing)$('tomap').focus({preventScroll:true});return}
   $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await Promise.race([import('./campus3d.js'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`);if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+    try{const m=await Promise.race([import('./campus3d.js?v=46972b498c'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
       icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});v3.setLook(look)}
     catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The 2D map has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
@@ -733,7 +733,7 @@ async function openCampus(){
   CAMP=c;BBOX=c.box;KX=R*rad*Math.cos((c.box[0]+c.box[2])/2*rad);$('wname').textContent=c.name;$('offic').textContent=c.name;document.title='Campus Compass - '+c.name;try{localStorage.setItem(LAST,c.id)}catch{}
   map.fitBounds([[c.box[0],c.box[1]],[c.box[2],c.box[3]]],{animate:false,paddingTopLeft:[cover()[0],0],paddingBottomRight:[0,cover()[1]]});
   say('Loading the campus map');let d=null;const CK='campus-data:'+c.id,ok=x=>x?.nodes&&x.edges?.length;
-  try{const r=await fetch(`campuses/${c.id}.json`);if(r.ok)d=await r.json()}catch{}
+  try{const r=await fetch(`campuses/${c.id}.json`,{cache:'no-cache'});if(r.ok)d=await r.json()}catch{}
   if(!ok(d))try{const x=JSON.parse(localStorage.getItem(CK));if(ok(x?.d)&&Date.now()-x.t<30*864e5)d=x.d}catch{}
   if(!ok(d)){say('Loading this campus from OpenStreetMap. The first time can take up to a minute.');const e=await askOsm();if(e){d=osmCampus(e,c.box,c.osm);if(ok(d))try{localStorage.setItem(CK,JSON.stringify({t:Date.now(),d}))}catch{}}}
   if(!ok(d)){say('The map for this campus could not load. Please try again in a few minutes.');return true}
