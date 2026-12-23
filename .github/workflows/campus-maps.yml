@@ -17,24 +17,31 @@ concurrency: campus-maps
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: 20}
-      - name: Build
-        env: {IDS: "${{ inputs.campuses }}"}
-        run: node tools/build-campuses.mjs $IDS
-      - name: Save
-        if: always()
-        env: {GH_TOKEN: "${{ github.token }}"}
+      # Works in 15-minute rounds and saves after each one, so a slow map service never loses finished campuses.
+      - name: Build and save
+        env:
+          IDS: "${{ inputs.campuses }}"
+          GH_TOKEN: "${{ github.token }}"
+          BUDGET: "15"
+          LEFT_FILE: /tmp/left
         run: |
           git config user.name "campus-maps"
           git config user.email "campus-maps@users.noreply.github.com"
-          git add campuses
-          git diff --cached --quiet && exit 0
-          git commit -m "Update campus maps"
-          git pull --rebase origin main
-          git push
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+          for round in $(seq 1 12); do
+            node tools/build-campuses.mjs $IDS || true
+            git add campuses
+            if ! git diff --cached --quiet; then
+              git commit -m "Update campus maps"
+              git pull --rebase origin main && git push
+              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+            fi
+            [ -n "$IDS" ] && break
+            [ "$(cat /tmp/left 2>/dev/null || echo 1)" = "0" ] && break
+            sleep 60
+          done
