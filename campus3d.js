@@ -198,12 +198,14 @@ function trees(D){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pts=
   const [x0,z0]=V(20,40),[x1,z1]=V(1420,2420);for(let i=0;i<2600;i++){const x=lerp(x0,x1,rnd()),z=lerp(z0,z1,rnd()),u=(x/PX+520),v=(z/PX+535);if(u>555&&u<790&&v>1340&&v<1660&&rnd()<.93)continue;if(u>1000&&v>1290&&v<1800)continue;if(Math.hypot(x-V(772,2218)[0],z-V(772,2218)[1])<76)continue;put(x,z,.8)}
   plant(pts,rnd)}
 function plant(pts,rnd){if(!pts.length)return;
-  const crown=new T.IcosahedronGeometry(1,1),tr=new T.CylinderGeometry(.22,.32,1,5),M=new T.Matrix4(),Q=new T.Quaternion(),c=new T.Color();
-  const a=new T.InstancedMesh(crown,new T.MeshLambertMaterial({flatShading:true}),pts.length*3),b=new T.InstancedMesh(tr,mat('#7a634a'),pts.length),up=new T.Vector3(0,1,0);
-  pts.forEach(([x,z,k],i)=>{const r=(1.9+rnd()*1.1)*k+.3,h=2.6+rnd()*1.5,w=rnd()*6,hue=.225+rnd()*.055,li=.29+rnd()*.08;
-    for(let j=0;j<3;j++){const q=w+j*2.1,o=r*.62,f=r*(j===1?1.05:.82+rnd()*.2);M.compose(new T.Vector3(x+Math.cos(q)*o,h+r*(.55+j*.33),z+Math.sin(q)*o),Q.setFromAxisAngle(up,q),new T.Vector3(f,f*.82,f));a.setMatrixAt(i*3+j,M);a.setColorAt(i*3+j,c.setHSL(hue,.33,li+j*.022))}
+  // Only the top of each tree is finely shaped, and trees are kept in tiles so those out of view are not drawn
+  const top=new T.IcosahedronGeometry(1,1),low=new T.IcosahedronGeometry(1.07,0),tr=new T.CylinderGeometry(.22,.32,1,4,1,true),leaf=new T.MeshLambertMaterial({flatShading:true}),bark=mat('#7a634a'),up=new T.Vector3(0,1,0),M=new T.Matrix4(),Q=new T.Quaternion(),c=new T.Color();
+  const tiles={};for(const q of pts)(tiles[Math.floor(q[0]/260)+','+Math.floor(q[1]/260)]??=[]).push(q);
+  for(const g of Object.values(tiles)){const a=new T.InstancedMesh(top,leaf,g.length),l=new T.InstancedMesh(low,leaf,g.length*2),b=new T.InstancedMesh(tr,bark,g.length);
+  g.forEach(([x,z,k],i)=>{const r=(1.9+rnd()*1.1)*k+.3,h=2.6+rnd()*1.5,w=rnd()*6,hue=.225+rnd()*.055,li=.29+rnd()*.08;
+    for(let j=0;j<3;j++){const q=w+j*2.1,o=r*.62,f=r*(j===1?1.05:.82+rnd()*.2);M.compose(new T.Vector3(x+Math.cos(q)*o,h+r*(.55+j*.33),z+Math.sin(q)*o),Q.setFromAxisAngle(up,q),new T.Vector3(f,f*.82,f));const e=j===2?a:l,n=j===2?i:i*2+j;e.setMatrixAt(n,M);e.setColorAt(n,c.setHSL(hue,.33,li+j*.022))}
     M.compose(new T.Vector3(x,h/2,z),Q,new T.Vector3(1,h+1,1));b.setMatrixAt(i,M)});
-  a.castShadow=true;a.receiveShadow=true;scene.add(a,b)}
+  for(const e of[a,l]){e.castShadow=true;e.receiveShadow=true}scene.add(a,l,b)}}
 
 /* ---------- any other campus: outlines from OpenStreetMap raised to their number of floors ----------
    Buildings with a name can be picked. The rest are joined into a few meshes so large campuses stay quick. */
