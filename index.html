@@ -126,13 +126,14 @@ footer a,.link{color:var(--link)}
 #edit textarea{height:auto;min-height:130px;padding:10px 12px;font-family:inherit}
 #prop{background:var(--soft)}
 #three{position:fixed;inset:0;z-index:1;background:#c3dcea;overflow:hidden}
-#three canvas{display:block;touch-action:none}
+#three canvas{display:block;touch-action:none;width:100%;height:100%}
+body:has(#three:not([hidden])) #map{visibility:hidden}
 #three.maplook{background:#1a232d}
 .maplook .l3{display:none}.pins{display:none}.maplook .pins{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 .pins button{position:absolute;left:0;top:0;width:0;height:0;min-height:0;padding:0;border:0;background:none;visibility:hidden}
 .pins i{position:absolute;left:-13px;top:-32px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;color:var(--c);display:grid;place-items:center;box-shadow:0 2px 6px #0007;pointer-events:auto}
 .pins i svg{width:15px;height:15px;transform:rotate(45deg)}
-.pins span{position:absolute;left:18px;top:-31px;white-space:nowrap;color:#fff;font-size:14px;line-height:22px;font-weight:600;text-shadow:0 0 3px #10171e,0 0 3px #10171e,0 0 6px #10171e,0 1px 2px #10171e;pointer-events:auto}
+.pins span{position:absolute;left:18px;top:-31px;white-space:nowrap;color:#fff;font-size:14px;line-height:22px;font-weight:600;text-shadow:0 0 3px #10171e,0 1px 3px #10171e;pointer-events:auto}
 .pins .on,.pins .at{z-index:2}.pins .on i{background:#d9431a;color:#fff;scale:1.35;transform-origin:50% 100%}.pins .at i{background:#fff;color:#1a232d;outline:3px solid #1a232d}
 #load3{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;margin:0}
 .c3{position:absolute;right:16px;top:16px;z-index:3;border-radius:14px;overflow:hidden;box-shadow:0 3px 14px #10163a38}
@@ -408,7 +409,7 @@ async function show3(on,l=look,auto=false){if(!can3())return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();if(!editing)$('tomap').focus({preventScroll:true});return}
   $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await Promise.race([import('./campus3d.js?v=46972b498c'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+    try{const m=await Promise.race([import('./campus3d.js?v=fcb1faabd8'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
       icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});v3.setLook(look)}
     catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The 2D map has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
