@@ -203,10 +203,10 @@ function trees(D){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,pts=
 /* ---------- the view ---------- */
 export function open3d(el,api){
   const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;el.prepend(R.domElement);R.domElement.setAttribute('aria-hidden','true');
-  scene=new T.Scene();picks=[];scene.background=new T.Color('#d3e2ea');scene.fog=new T.Fog('#d3e2ea',520,1900);
-  {const sky=canvas(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f86c4');q.addColorStop(.34,'#83b6dc');q.addColorStop(.49,'#d3e2ea');q.addColorStop(1,'#d3e2ea');g.fillStyle=q;g.fillRect(0,0,w,h)});const d=new T.Mesh(new T.SphereGeometry(3000,24,24),new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false}));d.renderOrder=-1;scene.add(d)}
+  scene=new T.Scene();picks=[];scene.background=new T.Color('#d3e2ea');const haze=scene.fog=new T.Fog('#d3e2ea',520,1900);let sky;
+  {const air=canvas(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f86c4');q.addColorStop(.34,'#83b6dc');q.addColorStop(.49,'#d3e2ea');q.addColorStop(1,'#d3e2ea');g.fillStyle=q;g.fillRect(0,0,w,h)});const d=new T.Mesh(new T.SphereGeometry(3000,24,24),new T.MeshBasicMaterial({map:air,side:T.BackSide,fog:false}));d.renderOrder=-1;scene.add(d);sky=d}
   scene.add(new T.HemisphereLight('#dfeefa','#a08f6a',1.75));const sun=new T.DirectionalLight('#fff0d2',2.5);sun.position.set(-330,430,520);sun.target.position.set(60,0,330);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-560,right:560,top:560,bottom:-560,near:50,far:1500});sun.shadow.bias=-.0006;sun.shadow.normalBias=.5;scene.add(sun,sun.target);
-  ground();institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294);roads(api.data());trees(api.data());picks=picks.filter(m=>m.userData.place!==CLOSED);
+  const g0=scene.children.length;ground();const soil=scene.children[g0];institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294);const r0=scene.children.length;roads(api.data());const t0=scene.children.length;trees(api.data());const paved=new Set(scene.children.slice(r0,t0)),leafy=new Set(scene.children.slice(t0));picks=picks.filter(m=>m.userData.place!==CLOSED);
   scene.updateMatrixWorld(true);
   const cam=new T.PerspectiveCamera(42,1,2,4000),ctl=new MapControls(cam,R.domElement);Object.assign(ctl,{enableDamping:true,dampingFactor:.09,maxPolarAngle:1.42,minDistance:25,maxDistance:1300,zoomToCursor:true});
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -215,9 +215,29 @@ export function open3d(el,api){
   const tops={};for(const m of picks){const b=new T.Box3().setFromObject(m),n=m.userData.place;(tops[n]??=new T.Box3()).union(b)}
   const names=Object.entries(tops).map(([n,b])=>{const s=document.createElement('button');s.textContent=n.replace(/ \(.*\)/,'').replace('New Academic Building','NAB').replace('Auditorium','Clock Tower');s.tabIndex=-1;lab.append(s);const c=b.getCenter(new T.Vector3());c.y=b.max.y+3;s.onclick=()=>api.pick(n);
     return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan|Workshop/.test(n)}});
+  /* The map look: the same buildings as plain sandstone blocks on a dark ground, seen from above.
+     Each mesh keeps its real material so the two looks can be swapped. */
+  let look='real';const MAP={ground:'#20284f',park:'#2b3a5e',road:'#5b689f',block:'#efd6a6'},parts=[];
+  scene.traverse(m=>{if(!m.isMesh||m.renderOrder===-1)return;const b=new T.Box3().setFromObject(m),p=m.userData.place;
+    const k=leafy.has(m)?null:m===soil?'ground':paved.has(m)?'road':p==='Rotunda'&&m.material.map?'keep':m.castShadow||(p&&b.max.y>.9)?'block':b.max.y>.9?null:'park';
+    parts.push({m,real:m.material,vis:m.visible,k,flat:k&&k!=='keep'?mat(MAP[k],{side:m.material.side}):m.material})});
+  const pinBox=document.createElement('div');pinBox.className='pins';el.append(pinBox);let pins=[];
+  function makePins(){pinBox.textContent='';pins=api.data().places.map(q=>{const s=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span'),[c,icon]=api.icon(q);
+    i.innerHTML=icon;t.textContent=q.n.replace('New Academic Building (NAB)','NAB').replace(/ \(.*\)/,'');s.title=q.n;s.tabIndex=-1;s.style.setProperty('--c',c);s.append(i,t);s.onclick=()=>api.pick(q.n);pinBox.append(s);
+    const [x,z]=LL(q.lat,q.lon);return{n:q.n,s,t,c:new T.Vector3(x,(tops[q.n]?.max.y||0)+1,z),rank:q.rooms?1:q.c==='Landmark'?2:3,w:t.offsetWidth}})}
+  function setLook(l){for(const [m,o]of tint)m.material=o;tint=[];look=l;const flatLook=l==='map';el.classList.toggle('maplook',flatLook);
+    for(const p of parts){p.m.material=flatLook?p.flat:p.real;p.m.visible=flatLook?!!p.k&&p.vis:p.vis}
+    scene.background=new T.Color(flatLook?MAP.ground:'#d3e2ea');scene.fog=flatLook?null:haze;sky.visible=!flatLook;
+    ctl.maxPolarAngle=flatLook?.8:1.42;R.shadowMap.needsUpdate=true;if(flatLook)makePins()}
   let dirty=true,raf=0,on=true;const wake=()=>{dirty=true;if(!raf&&on)raf=requestAnimationFrame(loop)};
   const p=new T.Vector3();
-  function place(){const w=el.clientWidth,h=el.clientHeight,[cx,cy]=api.cover(),kept=[],d=api.dest();
+  // Every place keeps its pin. A name shows only where it doesn't cover a pin or another name.
+  function placePins(){const w=el.clientWidth,h=el.clientHeight,d=api.dest(),a=api.start(),kept=[],seen=[];
+    for(const q of pins){p.copy(q.c).project(cam);q.x=(p.x+1)*w/2;q.y=(1-p.y)*h/2;q.key=q.n===d||q.n===a;const off=p.z>1||q.x<-20||q.x>w+20||q.y<-20||q.y>h+40;q.s.style.visibility=off?'hidden':'visible';
+      q.s.classList.toggle('on',q.n===d);q.s.classList.toggle('at',q.n===a&&q.n!==d);q.s.style.transform=`translate(${q.x}px,${q.y}px)`;if(!off)seen.push(q)}
+    for(const q of [...seen].sort((m,n)=>n.key-m.key||m.rank-n.rank)){const r=[q.x+15,q.y-32,q.x+q.w+22,q.y-8],hit=k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1];
+      const no=(r[2]>w-66&&r[1]<300)||r[0]<api.cover()[0]+4||!q.key&&(kept.some(hit)||seen.some(o=>o!==q&&hit([o.x-13,o.y-32,o.x+13,o.y])));q.t.style.visibility=no?'hidden':'inherit';if(!no)kept.push(r)}}
+  function place(){if(look==='map')return placePins();const w=el.clientWidth,h=el.clientHeight,[cx,cy]=api.cover(),kept=[],d=api.dest();
     for(const q of [...names].sort((a,b)=>(b.n===d)-(a.n===d)||b.big-a.big||a.c.distanceToSquared(cam.position)-b.c.distanceToSquared(cam.position))){p.copy(q.c);if(q.n===d||q.n===api.start())p.y+=17;p.project(cam);const far=q.c.distanceTo(cam.position),x=(p.x+1)*w/2,y=(1-p.y)*h/2,W=q.s.offsetWidth/2+4;
       const r=[x-W,y-30,x+W,y];const no=p.z>1||r[0]<cx+6||r[2]>w-64||y<34||y>h-cy-6||(!q.big&&far>420)||far>1050||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
       q.s.style.visibility=no?'hidden':'visible';q.s.classList.toggle('on',q.n===d);if(!no){kept.push(r);q.s.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}}
@@ -227,7 +247,8 @@ export function open3d(el,api){
   ctl.addEventListener('change',wake);ctl.addEventListener('start',()=>{fly=null});
   const go=(b,d)=>{fly={a:cam.position.clone(),b,c:ctl.target.clone(),d,t0:performance.now()};wake()};
   function size(){const w=el.clientWidth,h=el.clientHeight,[x,y]=api.cover();R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
-  const home=()=>{const w=el.clientWidth-api.cover()[0],k=Math.max(1,1.25/(w/el.clientHeight));return[new T.Vector3(...[V(660,1840)[0],215*k,V(660,1840)[1]+60*(k-1)]),new T.Vector3(V(566,860)[0],0,V(566,860)[1])]};
+  const home=()=>{if(look==='map'){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max(850*el.clientHeight/h,620*el.clientHeight/w)/.768,c=V(610,850);return[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]}
+    const w=el.clientWidth-api.cover()[0],k=Math.max(1,1.25/(w/el.clientHeight));return[new T.Vector3(...[V(660,1840)[0],215*k,V(660,1840)[1]+60*(k-1)]),new T.Vector3(V(566,860)[0],0,V(566,860)[1])]};
   /* route, destination and your position */
   const live=new T.Group();scene.add(live);let me=null,tint=[];
   const flatM=(c,o)=>new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:o,side:T.DoubleSide,fog:false});
@@ -241,7 +262,7 @@ export function open3d(el,api){
     if(s.from&&!s.from.me){const c=LL(s.from.lat,s.from.lon);pin(c[0],c[1],0,'#232c6b');all.push(c)}
     if(s.to){const c=s.to.at?LL(...s.to.at):LL(s.to.lat,s.to.lon);pin(c[0],c[1],s.to.shapes?.[0]&&s.to.base.k!=='nab'?s.to.shapes[0].l*FL+3:0,'#c5401d');all.push(c)}
     if(s.fix){const c=LL(...s.fix);const m=new T.Mesh(new T.SphereGeometry(2.6,20,14),new T.MeshBasicMaterial({color:'#1672e8',depthTest:false,transparent:true})),h=new T.Mesh(new T.CircleGeometry(8,32),flatM('#1672e8',.28));h.rotation.x=-Math.PI/2;m.position.set(c[0],height(...c)+2,c[1]);h.position.set(c[0],height(...c)+.7,c[1]);m.renderOrder=24;h.renderOrder=12;live.add(m,h)}
-    if(fit&&all.length){const b=new T.Box3().setFromPoints(all.map(c=>new T.Vector3(c[0],0,c[1]))),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()),[cx,cy]=api.cover(),w=el.clientWidth-cx-70,h=el.clientHeight-cy,k=Math.max(110,(z.x+50)/Math.min(1,w/h)*1.35*(el.clientHeight/h),(z.z+60)*1.2*(el.clientHeight/h));go(new T.Vector3(c.x+k*.1,k*.72,c.z+k*.72),c)}
+    if(fit&&all.length){const b=new T.Box3().setFromPoints(all.map(c=>new T.Vector3(c[0],0,c[1]))),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()),[cx,cy]=api.cover(),w=el.clientWidth-cx-70,h=el.clientHeight-cy,k=Math.max(110,(z.x+50)/Math.min(1,w/h)*1.35*(el.clientHeight/h),(z.z+60)*1.2*(el.clientHeight/h));go(look==='map'?new T.Vector3(c.x,k*1.05,c.z+k*.32):new T.Vector3(c.x+k*.1,k*.72,c.z+k*.72),c)}
     wake()}
   /* tap a building to choose it */
   const ray=new T.Raycaster();let d0;R.domElement.addEventListener('pointerdown',e=>d0=[e.clientX,e.clientY]);
@@ -250,5 +271,7 @@ export function open3d(el,api){
   const [a,b]=home();cam.position.copy(a);ctl.target.copy(b);size();addEventListener('resize',size);
   const zoom=k=>go(ctl.target.clone().add(cam.position.clone().sub(ctl.target).multiplyScalar(k)),ctl.target.clone());
   const spin=a=>{const v=cam.position.clone().sub(ctl.target).applyAxisAngle(new T.Vector3(0,1,0),a);go(ctl.target.clone().add(v),ctl.target.clone())};
-  return{refresh,size,zoom,spin,home:()=>go(...home()),show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
+  // Keeps your position in view while you walk
+  const follow=f=>{const [x,z]=LL(...f);go(look==='map'?new T.Vector3(x,175,z+52):new T.Vector3(x+12,110,z+110),new T.Vector3(x,0,z))};
+  return{refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
 }

@@ -109,6 +109,13 @@ footer a,.link{color:var(--link)}
 #prop{background:var(--soft)}
 #three{position:fixed;inset:0;z-index:1;background:#c3dcea;overflow:hidden}
 #three canvas{display:block;touch-action:none}
+#three.maplook{background:#20284f}
+.maplook .l3{display:none}.pins{display:none}.maplook .pins{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.pins button{position:absolute;left:0;top:0;width:0;height:0;min-height:0;padding:0;border:0;background:none;visibility:hidden}
+.pins i{position:absolute;left:-13px;top:-32px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;color:var(--c);display:grid;place-items:center;box-shadow:0 2px 6px #0007;pointer-events:auto}
+.pins i svg{width:15px;height:15px;transform:rotate(45deg)}
+.pins span{position:absolute;left:18px;top:-31px;white-space:nowrap;color:#fff;font-size:14px;line-height:22px;font-weight:600;text-shadow:0 0 3px #141a38,0 0 3px #141a38,0 0 6px #141a38,0 1px 2px #141a38;pointer-events:auto}
+.pins .on,.pins .at{z-index:2}.pins .on i{background:#d9431a;color:#fff;scale:1.35;transform-origin:50% 100%}.pins .at i{background:#fff;color:#20284f;outline:3px solid #20284f}
 #load3{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;margin:0}
 .c3{position:absolute;right:16px;top:16px;z-index:3;border-radius:14px;overflow:hidden;box-shadow:0 3px 14px #10163a38}
 .c3 button{display:grid;place-items:center;width:46px;height:46px;min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;font-weight:700;font-size:18px}.c3 svg{width:22px}
@@ -213,7 +220,7 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
 </main>
 </div>
 <div id="map"></div>
-<div id="three" hidden><div class="c3"><button data-z="2d" aria-label="Back to 2D map">2D</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">&minus;</button><button data-z="turn" aria-label="Turn the view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg></button><button data-z="home" aria-label="See the whole campus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button></div><p id="load3" role="status">Building the 3D campus</p></div>
+<div id="three" hidden><div class="c3"><button data-z="look" id="look3" aria-label="Realistic 3D view" title="Realistic 3D view">3D</button><button data-z="2d" aria-label="Street map with floor plans" title="Street map with floor plans">2D</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">&minus;</button><button data-z="turn" aria-label="Turn the view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg></button><button data-z="home" aria-label="See the whole campus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button></div><p id="load3" role="status">Building the 3D campus</p></div>
 <script>
 {
 // Snapshot of this page before anything changes it, used by "Download index.html".
@@ -355,18 +362,21 @@ function tidy(){const kept=[],rank=m=>(m.place===base(to)||m.place===base(from)?
 let level='0';
 control('<button data-l="1" aria-label="First floor, NAB upper level" title="First floor, NAB upper level">1</button><button data-l="0" aria-label="Ground floor, NAB lower level" title="Ground floor, NAB lower level">G</button>',b=>{setLevel(level===b.dataset.l?'':b.dataset.l);drawPlans()});
 /* ---------- 3D view, loaded only when someone asks for it ---------- */
-control('<button id="to3" aria-label="3D view" title="3D view">3D</button>',()=>show3(true));
-let v3=null,on3=false,busy3=false;
-async function show3(on){
-  if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();$('to3').focus({preventScroll:true});return}
-  $('three').hidden=false;on3=true;
+control('<button id="tomap" aria-label="Campus map" title="Campus map">Map</button><button id="to3" aria-label="Realistic 3D view" title="Realistic 3D view">3D</button>',b=>show3(true,b.id==='to3'?'real':'map'));
+// look: 'map' is the campus from above (what people see first), 'real' is the realistic 3D view.
+// The street map stays underneath for floor plans, editing, and devices without 3D.
+let v3=null,on3=false,busy3=false,look='map',back3=null;
+function setLook3(l){look=l;const b=$('look3'),t=l==='map'?'Realistic 3D view':'Campus map';b.textContent=l==='map'?'3D':'Map';b.title=t;b.setAttribute('aria-label',t);$('three').classList.toggle('maplook',l==='map');v3?.setLook(l)}
+async function show3(on,l=look,auto=false){
+  if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();if(!editing)$('tomap').focus({preventScroll:true});return}
+  $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await import('./campus3d.js');v3=m.open3d($('three'),{data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
-      state:()=>({from,to,fix,route:cur?.pts})})}
-    catch(e){console.error(e);$('three').hidden=true;on3=false;say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The 2D map has everything you need.');return}
+    try{const m=await Promise.race([import('./campus3d.js'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!on3)return;v3=m.open3d($('three'),{data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+      icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});v3.setLook(look)}
+    catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The 2D map has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
   if(!on3)return;v3.show(true);v3.refresh(!!(from||to))}
-document.querySelector('.c3').onclick=e=>{const z=e.target.closest('button')?.dataset.z;if(z==='2d')show3(false);else if(!v3)return;else if(z==='in')v3.zoom(.7);else if(z==='out')v3.zoom(1.4);else if(z==='turn')v3.spin(Math.PI/4);else if(z==='home')v3.home()};
+document.querySelector('.c3').onclick=e=>{const z=e.target.closest('button')?.dataset.z;if(z==='2d')show3(false);else if(z==='look'){setLook3(look==='map'?'real':'map');v3?.refresh(!!(from||to))}else if(!v3)return;else if(z==='in')v3.zoom(.7);else if(z==='out')v3.zoom(1.4);else if(z==='turn')v3.spin(Math.PI/4);else if(z==='home')v3.home()};
 function setLevel(l){level=l;document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l))}
 setLevel('0');
 function drawPlans(){planLay.clearLayers();if(editing||level===''||map.getZoom()<17)return;const sel=to?.shapes||[],big=map.getZoom()>=19;
@@ -490,7 +500,7 @@ function draw(fit){
 $('swap').onclick=()=>{[from,to]=[to&&!to.me?to:null,from&&!from.me?from:null];stopWalk();update(true)};
 $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
-$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(on3)u.searchParams.set('view','3d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(!on3||look==='real')u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
 /* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
 const TOUR={'rotunda':['Campus','Rotunda'],'saraswati-temple':['Campus','Saraswati Temple'],'gandhi-statue':['Campus','Gandhi Statue'],'patel-statue':['Campus','Patel Statue'],'rakesh-kapoor-innovation-centre':['Campus','RK Innovation Centre'],'student-activity-centre-sac':['Campus','Student Activity Centre'],'pilani-gallery':['Campus','Pilani Gallery'],'aditya-vikram-birla-memorial':['Campus','Aditya Vikram Birla Memorial'],'main-gate':['Campus','Main Gate'],'clock-tower':['Campus','Clock Tower'],'shiv-ganga':['Campus','Shiv Ganga'],
@@ -538,7 +548,7 @@ function onMove(){
   if(!cur||(along().d>lim&&!(from.me&&startGap<=lim))){from=ME;update(false);if(cur)centre(fix,18);return}
   marks.eachLayer(m=>{if(m.options.zIndexOffset===900)m.setLatLng(fix)});
   if(![...marks.getLayers()].some(m=>m.options.zIndexOffset===900))L.marker(fix,{icon:L.divIcon({className:'me',iconSize:[18,18]}),zIndexOffset:900}).addTo(marks);
-  centre(fix);follow();if(on3)v3?.refresh(false);
+  centre(fix);follow();if(on3&&v3){v3.refresh(false);v3.follow(fix)}
 }
 let spoke='',said=-1;
 function speak(id,t){if(!$('speak').checked||!walking||spoke===id||!window.speechSynthesis)return;spoke=id;speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}
@@ -646,10 +656,10 @@ $('save').onclick=()=>{const json=JSON.stringify(D).replace(/</g,'\\u003c');
 let sure=0;$('reset').onclick=()=>{if(!sure){sure=setTimeout(()=>{sure=0;$('reset').textContent='Discard my changes'},4000);$('reset').textContent='Press again to discard';return}
   clearTimeout(sure);sure=0;$('reset').textContent='Discard my changes';undo.push(JSON.stringify(D));D=JSON.parse(ORIG);upgrade();refresh();store.del();est('Back to the version in this file.')};
 
-function mode(){editing=location.hash==='#edit';if(editing&&on3)show3(false);$('edit').hidden=!editing;$('find').hidden=editing;hand.clearLayers();stopWalk();
+function mode(){editing=location.hash==='#edit';if(editing){back3=on3?look:null;if(on3)show3(false)}$('edit').hidden=!editing;$('find').hidden=editing;hand.clearLayers();stopWalk();
   from=to=null;map.getContainer().style.cursor='';if(editing)setTool('select');refresh();
   if(!editing&&first){const q=new URLSearchParams(location.search),g=k=>{const v=q.get(k),p=D.places.find(p=>slug(p.n)===v)||(v&&D.places.find(p=>p.aka?.some(a=>slug(a)===v)));return p?(q.get(k+'room')&&findRoom(p,q.get(k+'room')))||p:null};from=g('from');to=g('to');if(to&&!from)from=ME}
-  const start3=first&&!editing&&new URLSearchParams(location.search).get('view')==='3d';first=false;update(true);if(start3)show3(true)}
+  const v=new URLSearchParams(location.search).get('view'),l=editing?null:first?(v==='2d'?null:v==='3d'?'real':'map'):back3;first=false;update(true);if(l)show3(true,l,true)}
 addEventListener('hashchange',mode);mode();
 }
 </script>
