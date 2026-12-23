@@ -51,7 +51,7 @@ function walls(loops,y0,h){const pos=[],nor=[],uv=[];
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g}
 function flat(loops,y){const sh=new T.Shape(loops[0].map(p=>new T.Vector2(p[0],-p[1])));sh.holes=loops.slice(1).map(l=>new T.Path(l.map(p=>new T.Vector2(p[0],-p[1]))));const g=new T.ShapeGeometry(sh);g.rotateX(-Math.PI/2);g.translate(0,y,0);return g}
 function mesh(g,m,o={}){const x=new T.Mesh(g,m);x.castShadow=o.cast??true;x.receiveShadow=true;if(o.place){x.userData.place=o.place;picks.push(x)}(o.into||scene).add(x);return x}
-const FL=4.2;
+const FL=4.2, CLOSED='closed';
 // A building: outer outline first, then any courtyards
 function build(place,loops,style,floors,o={}){const y=o.y||0,h=o.h||floors*FL,P={place};
   mesh(walls(loops,y,h),skin(style,floors),P);
@@ -159,7 +159,8 @@ function others(){const v=(...p)=>p.map(a=>V(...a));
    build('Lecture Theatre Complex (LTC)',[rect(f,1275,356,1343,466),rect(f,1296,382,1322,440)],'institute',2);build('Lecture Theatre Complex (LTC)',[rect(f,1292,343,1326,356)],'institute',2);build('Lecture Theatre Complex (LTC)',[rect(f,1292,466,1326,478)],'institute',2)}
   {const N='Rakesh Kapoor Innovation Centre',q=v([582,66],[645,56],[658,134],[594,145]);build(N,[q],'rkic',3);const p=sub(q,.25,.98,.7,1.22);mesh(walls([p],4.2,1.7),mat('#f4eee0'),{place:N});mesh(flat([p],6.2),mat('#f4eee0'),{place:N});mesh(walls([p],5.9,.35),mat('#c2382c'),{place:N});for(const [a,b]of[[.04,.9],[.96,.9],[.04,.1],[.96,.1]]){const [x,z]=bil(p,a,b);box(N,x,0,z,1.4,4.2,1.4,mat('#f4eee0'),TILT)}}
   const W='New BITS Workshop';build(W,[v([598,284],[713,266],[724,344],[610,362]),sub(v([598,284],[713,266],[724,344],[610,362]),.3,.35,.72,.65)],'workshop',2);build(W,[v([579,211],[697,193],[713,250],[588,271])],'workshop',2,{h:7});
-  build('BITS Workshop',[v([900,571],[1040,548],[1054,630],[914,657])],'workshop',1,{h:6.5,roof:'#a9b3ba'});
+  // The old BITS Workshop is closed. The building still stands, so it is drawn but has no name and can't be picked.
+  build(CLOSED,[v([900,571],[1040,548],[1054,630],[914,657])],'workshop',1,{h:6.5,roof:'#a9b3ba'});
   for(const p of[[[205,122],[538,62],[544,92],[210,152]],[[214,182],[538,122],[546,164],[222,226]],[[330,222],[470,200],[476,226],[336,250]]])build('Srinivas Ramanujan Hostel',[v(...p)],'hostel',3);
   build('Birla Museum',[v([62,722],[182,702],[192,770],[74,787])],'plain',2,{roof:'#4f7fae'});build('Birla Museum',[v([22,702],[52,697],[64,778],[34,784])],'plain',2);
   build('KG Mess',[v([798,949],[866,945],[874,994],[806,1016])],'plain',1,{h:5});build('Da Cloud Cafe',[v([868,952],[888,949],[892,972],[872,976])],'plain',1);
@@ -205,7 +206,7 @@ export function open3d(el,api){
   scene=new T.Scene();picks=[];scene.background=new T.Color('#d3e2ea');scene.fog=new T.Fog('#d3e2ea',520,1900);
   {const sky=canvas(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3f86c4');q.addColorStop(.34,'#83b6dc');q.addColorStop(.49,'#d3e2ea');q.addColorStop(1,'#d3e2ea');g.fillStyle=q;g.fillRect(0,0,w,h)});const d=new T.Mesh(new T.SphereGeometry(3000,24,24),new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false}));d.renderOrder=-1;scene.add(d)}
   scene.add(new T.HemisphereLight('#dfeefa','#a08f6a',1.75));const sun=new T.DirectionalLight('#fff0d2',2.5);sun.position.set(-330,430,520);sun.target.position.set(60,0,330);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-560,right:560,top:560,bottom:-560,near:50,far:1500});sun.shadow.bias=-.0006;sun.shadow.normalBias=.5;scene.add(sun,sun.target);
-  ground();institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294);roads(api.data());trees(api.data());
+  ground();institute();rotunda();nab();library();sac();others();hostels();temple();shivGanga();statue('Gandhi Statue',503,1331);statue('Patel Statue',766,1294);roads(api.data());trees(api.data());picks=picks.filter(m=>m.userData.place!==CLOSED);
   scene.updateMatrixWorld(true);
   const cam=new T.PerspectiveCamera(42,1,2,4000),ctl=new MapControls(cam,R.domElement);Object.assign(ctl,{enableDamping:true,dampingFactor:.09,maxPolarAngle:1.42,minDistance:25,maxDistance:1300,zoomToCursor:true});
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -213,7 +214,7 @@ export function open3d(el,api){
   const lab=document.createElement('div');lab.className='l3';el.append(lab);
   const tops={};for(const m of picks){const b=new T.Box3().setFromObject(m),n=m.userData.place;(tops[n]??=new T.Box3()).union(b)}
   const names=Object.entries(tops).map(([n,b])=>{const s=document.createElement('button');s.textContent=n.replace(/ \(.*\)/,'').replace('New Academic Building','NAB').replace('Auditorium','Clock Tower');s.tabIndex=-1;lab.append(s);const c=b.getCenter(new T.Vector3());c.y=b.max.y+3;s.onclick=()=>api.pick(n);
-    return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan/.test(n)}});
+    return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan|Workshop/.test(n)}});
   let dirty=true,raf=0,on=true;const wake=()=>{dirty=true;if(!raf&&on)raf=requestAnimationFrame(loop)};
   const p=new T.Vector3();
   function place(){const w=el.clientWidth,h=el.clientHeight,[cx,cy]=api.cover(),kept=[],d=api.dest();
