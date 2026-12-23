@@ -1,0 +1,38 @@
+# Saves OpenStreetMap data for each campus in campuses/list.json, so visitors load it from this site.
+# Runs when that list changes, or when you press "Run workflow" on the Actions tab.
+name: Build campus maps
+on:
+  push:
+    branches: [main]
+    paths: [campuses/list.json, tools/build-campuses.mjs]
+  workflow_dispatch:
+    inputs:
+      campuses:
+        description: Campus ids to rebuild, separated by spaces (leave empty to build only missing ones)
+        required: false
+permissions:
+  contents: write
+  pages: write
+concurrency: campus-maps
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - name: Build
+        env: {IDS: "${{ inputs.campuses }}"}
+        run: node tools/build-campuses.mjs $IDS
+      - name: Save
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git config user.name "campus-maps"
+          git config user.email "campus-maps@users.noreply.github.com"
+          git add campuses
+          git diff --cached --quiet && exit 0
+          git commit -m "Update campus maps"
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true

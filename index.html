@@ -33,6 +33,24 @@ header{color-scheme:light;position:relative;z-index:2;background:var(--tile);col
 .floor svg{position:absolute;width:330px;height:330px;right:-120px;top:-150px;color:#fff;opacity:.3}
 header>*:not(.floor){position:relative}
 h1{font-size:34px;line-height:1;font-weight:800;font-stretch:112%;margin:0 0 16px;letter-spacing:-.01em}
+#where{display:flex;align-items:center;gap:6px;max-width:100%;margin:-8px 0 10px -10px;padding:4px 10px;background:none;border:0;color:#fff;font-size:18px;font-weight:600;text-align:left}
+#where:hover{background:#9c2f12}#where svg{flex:none}#where:focus-visible{outline-color:#fff}
+#camp{width:min(560px,calc(100vw - 32px));height:min(720px,88vh);padding:0;border:0;border-radius:20px;background:var(--bg);color:var(--ink);overflow:hidden}
+#camp::backdrop{background:#0b1030a6}
+#camp[open]{display:flex;flex-direction:column}
+#camp .top{padding:20px 20px 12px;border-bottom:1px solid var(--line)}
+#camp h2{font-size:28px;line-height:1.05;font-weight:800;margin:0 48px 14px 0}
+#camp .x{position:absolute;right:12px;top:12px;width:46px;padding:0;border:0;font-size:26px;font-weight:400}
+#camp input,#camp textarea{width:100%;min-height:48px;border:1px solid light-dark(#a9afc6,#535b80);border-radius:12px;background:var(--bg);padding:8px 14px;font:inherit;color:inherit}
+#camp .chips{padding:12px 0 0}
+#clist{flex:1;overflow-y:auto;padding:6px 12px 12px;overscroll-behavior:contain}
+#clist button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;padding:9px 10px;line-height:1.2}
+#clist [aria-current]{background:var(--soft)}
+#clist em{font-style:normal;font-weight:400;font-size:14px;color:var(--mute)}
+#clist p{padding:16px 10px;margin:0}
+#camp .foot{padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#camp label{display:block;font-weight:600;font-size:15px;margin:0 0 10px}#camp label input,#camp label textarea{margin-top:4px;font-weight:400;font-size:16px}
+#creq p{margin:0 0 12px}
 .trip{display:grid;grid-template-columns:minmax(0,1fr) 46px;background:#fff;color:#1a2146;border-radius:14px;align-items:center}
 .combo{position:relative}
 .combo+.combo{border-top:1px solid #e1e4ee}
@@ -144,7 +162,7 @@ footer a,.link{color:var(--link)}
 #grip{display:grid;place-items:center;width:100%;min-height:26px;height:26px;border:0;border-radius:0;background:var(--tile);padding:0;touch-action:none;flex:none;cursor:grab}
 .walking #grip{background:var(--bg)}
 #grip::after{content:"";width:44px;height:5px;border-radius:3px;background:#fff;opacity:.75}.walking #grip::after{background:var(--mute)}
-header{padding:2px 16px 14px}h1{font-size:26px;margin-bottom:10px}
+header{padding:2px 16px 14px}h1{font-size:26px;margin-bottom:2px}#where{margin-bottom:8px;min-height:40px}#camp{max-height:92vh;border-radius:20px 20px 0 0;margin:auto auto 0;width:100%;max-width:none}
 .floor svg{width:250px;height:250px;right:-80px;top:-130px}
 section{padding:16px}.chips{padding:14px 16px 4px}#list{padding:4px 8px 12px}#msg,#ask{margin:14px 16px 0}
 #go{padding-top:4px}#dial{width:150px;height:150px;margin-bottom:10px}#go strong{font-size:23px}
@@ -160,6 +178,7 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
   <header>
     <div class="floor" aria-hidden="true"></div>
     <h1>Campus Compass</h1>
+    <button id="where" aria-haspopup="dialog"><span id="wname">BITS Pilani, Pilani</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="trip">
       <div class="fields">
         <div class="combo"><label for="from">From</label><input id="from" autocomplete="off" placeholder="Your location or a building" role="combobox" aria-expanded="false" aria-controls="from-l"><ul class="list" id="from-l" role="listbox" hidden></ul></div>
@@ -184,7 +203,7 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
   <section id="ask" hidden><p id="askt"></p><button class="main" id="useme">Use my current location</button></section>
   <a id="tour" target="_blank" rel="noopener" href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" hidden></a>
   <section id="browse" class="cat"><div class="chips" id="chips" role="group" aria-label="Type of place"></div><div id="list"></div></section>
-  <footer>Student-made guide, not an official BITS Pilani site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" target="_blank" rel="noopener">BITS 360° virtual tour</a>. <a href="#edit">Edit map</a></footer>
+  <footer>Student-made guide, not an official <span id="offic">BITS Pilani</span> site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <span id="tourl"><a href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" target="_blank" rel="noopener">BITS 360° virtual tour</a>.</span> <a href="#edit">Edit map</a></footer>
   </div>
 </main>
 <main id="edit" hidden>
@@ -205,22 +224,39 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
   <section id="prop" hidden></section>
   <section>
     <h2>3. Download</h2>
-    <p>You get a new index.html with your changes inside. Upload it to replace the old one.</p>
+    <p id="savep">You get a new index.html with your changes inside. Upload it to replace the old one.</p>
     <div class="row"><button class="main" id="save">Download index.html</button><button id="reset">Discard my changes</button></div>
     <a class="link" href="#">Back to directions</a>
   </section>
   </div>
 </main>
 </div>
+<dialog id="camp" aria-labelledby="ctitle">
+  <button class="x" id="cx" aria-label="Close">&times;</button>
+  <div class="top"><h2 id="ctitle">Choose a campus</h2>
+    <div id="cfind"><input id="cq" type="search" placeholder="Search by name, city or state" aria-label="Search campuses" autocomplete="off"><div class="chips" id="cg" role="group" aria-label="Type of institution"></div></div></div>
+  <div id="clist"></div>
+  <form id="creq" hidden style="padding:16px 20px;overflow-y:auto;flex:1"><p>Tell us which campus to add. This opens a request on GitHub, where you need a free account to send it. Don't include personal details, because requests are public.</p>
+    <label>Institution<input id="rn" required maxlength="120"></label><label>City and state<input id="rc" required maxlength="120"></label><label>Anything that helps, such as a map link<textarea id="rm" rows="3" maxlength="600"></textarea></label>
+    <div class="row"><button class="main">Continue on GitHub</button><button type="button" id="rback">Back to the list</button></div></form>
+  <div class="foot" id="cfoot"><button id="creqb" style="width:100%">Request a campus that isn't listed</button></div>
+</dialog>
 <div id="map"></div>
 <div id="three" hidden><div class="c3"><button data-z="2d" aria-label="Back to 2D map">2D</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">&minus;</button><button data-z="turn" aria-label="Turn the view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg></button><button data-z="home" aria-label="See the whole campus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button></div><p id="load3" role="status">Building the 3D campus</p></div>
 <script>
 {
 // Snapshot of this page before anything changes it, used by "Download index.html".
 const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-const $=i=>document.getElementById(i), KEY='campus-compass-draft';
-const ORIG=$('campus-data').textContent;
-const BBOX=[28.350,75.582,28.369,75.5935];           // south, west, north, east
+const $=i=>document.getElementById(i), LAST='campus-compass-campus';
+/* ---------- which campus? BITS Pilani is built into this page; the others are files in campuses/ ---------- */
+const REQUESTS='https://github.com/harshshankar479-hub/Bits-compass/issues/new';
+const HOME={id:'bits-pilani',name:'BITS Pilani, Pilani',city:'Pilani, Rajasthan',group:'BITS',box:[28.350,75.582,28.369,75.5935],osm:[]};
+let CAMP=HOME,LISTED=null;
+const campuses=()=>LISTED??=fetch('campuses/list.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{LISTED=null;return null});
+const askedFor=(()=>{const q=new URLSearchParams(location.search),c=q.get('campus');if(c)return c;if(!location.search)try{return localStorage.getItem(LAST)||HOME.id}catch{}return HOME.id})();
+const PIL=askedFor===HOME.id,KEY='campus-compass-draft'+(PIL?'':':'+askedFor);
+let ORIG=PIL?$('campus-data').textContent:'{"v":4,"nodes":{},"edges":[],"places":[],"plans":[],"links":[]}';
+let BBOX=HOME.box;           // south, west, north, east
 const OFF_ROUTE=25, ARRIVE=15, WALK=1.3;              // metres, metres, metres per second
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* The Rotunda's floor pattern: rings of pointed petals, used in the header and as the compass dial */
@@ -238,10 +274,10 @@ const phone=matchMedia('(max-width:800px)');
 const store={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{localStorage.setItem(KEY,v)}catch{}},del(){try{localStorage.removeItem(KEY)}catch{}}};
 
 let D=JSON.parse(ORIG);
-try{const d=JSON.parse(store.get());if(d&&d.nodes&&d.edges&&d.places)D=d}catch{}
+const draft=()=>{try{const d=JSON.parse(store.get());if(d&&d.nodes&&d.edges&&d.places)return d}catch{}};if(PIL)D=draft()||D;
 
 /* ---------- geometry ---------- */
-const R=6371000, rad=Math.PI/180, KX=R*rad*Math.cos(28.36*rad), KY=R*rad;
+const R=6371000, rad=Math.PI/180, KY=R*rad;let KX=R*rad*Math.cos(28.36*rad);
 const dist=(a,b)=>Math.hypot((a[1]-b[1])*KX,(a[0]-b[0])*KY);
 const bear=(a,b)=>(Math.atan2((b[1]-a[1])*KX,(b[0]-a[0])*KY)/rad+360)%360;
 const turn=(a,b)=>((b-a+540)%360)-180;
@@ -258,7 +294,7 @@ function attach(l,i){const N=D.nodes,near=(p,max)=>{let b=null;for(const n in N)
   const last=split(l.p.at(-1),25,`k${i}z`),first=near(l.p[0],15)||split(l.p[0],15,`k${i}a`);if(!first||!last)return;
   let prev=first;l.p.slice(1).forEach((p,j)=>{const end=j===l.p.length-2,id=end?last:`k${i}_${j}`;if(!end)N[id]=p;D.edges.push([prev,id,'',l.s[j]]);prev=id})}
 const ORIGIN=JSON.parse(ORIG);
-function upgrade(){if(D.plans&&D.v!==4)D.plans=ORIGIN.plans;if(D.v>=3){D.v=4;return}D.v=4;D.plans=ORIGIN.plans;D.links=ORIGIN.links;
+function upgrade(){if(!PIL){D.plans??=[];D.links??=[];D.v=4;return}if(D.plans&&D.v!==4)D.plans=ORIGIN.plans;if(D.v>=3){D.v=4;return}D.v=4;D.plans=ORIGIN.plans;D.links=ORIGIN.links;
   const sl=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
   for(const q of ORIGIN.places)if(q.k){let p=D.places.find(p=>p.k===q.k||sl(p.n)===sl(q.n))||(q.k==='nab'&&D.places.find(p=>/^nab$|^new academic b/i.test(p.n)));
     if(!p)D.places.push(p=structuredClone(q));for(const f of['k','aka','pre','spot','rooms'])if(q[f]&&!p[f])p[f]=structuredClone(q[f])}
@@ -357,7 +393,7 @@ control('<button data-l="1" aria-label="First floor, NAB upper level" title="Fir
 /* ---------- 3D view, loaded only when someone asks for it ---------- */
 control('<button id="to3" aria-label="3D view" title="3D view">3D</button>',()=>show3(true));
 let v3=null,on3=false,busy3=false;
-async function show3(on){
+async function show3(on){if(!PIL)return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();$('to3').focus({preventScroll:true});return}
   $('three').hidden=false;on3=true;
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
@@ -490,12 +526,12 @@ function draw(fit){
 $('swap').onclick=()=>{[from,to]=[to&&!to.me?to:null,from&&!from.me?from:null];stopWalk();update(true)};
 $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
-$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(on3)u.searchParams.set('view','3d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(on3)u.searchParams.set('view','3d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
 /* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
 const TOUR={'rotunda':['Campus','Rotunda'],'saraswati-temple':['Campus','Saraswati Temple'],'gandhi-statue':['Campus','Gandhi Statue'],'patel-statue':['Campus','Patel Statue'],'rakesh-kapoor-innovation-centre':['Campus','RK Innovation Centre'],'student-activity-centre-sac':['Campus','Student Activity Centre'],'pilani-gallery':['Campus','Pilani Gallery'],'aditya-vikram-birla-memorial':['Campus','Aditya Vikram Birla Memorial'],'main-gate':['Campus','Main Gate'],'clock-tower':['Campus','Clock Tower'],'shiv-ganga':['Campus','Shiv Ganga'],
 'bits-library':['Resources','Library'],'new-academic-building-nab':['Resources','J.C. Chaudhry Auditorium (NAB)'],'medical-centre':['Facilities','Medical Centre'],'all-night-canteen':['Facilities','All Night Canteen'],'food-ministry':['Facilities','Eatery - Food Ministry'],'sky-lab':['Facilities','Eatery - Sky Lab']};
-function tour(){const p=base(to),t=p&&TOUR[slug(p.n)],a=$('tour');a.hidden=!t;if(!t)return;
+function tour(){const p=PIL&&base(to),t=p&&TOUR[slug(p.n)],a=$('tour');a.hidden=!t;if(!t)return;
   a.innerHTML=`<span class="ic" style="--c:#1c7446">${svg('M2 12c0-3 4-5 10-5s10 2 10 5-4 5-10 5S2 15 2 12zM12 2c3 0 5 4 5 10s-2 10-5 10-5-4-5-10 2-10 5-10z')}</span><span>See it in 360°<small>Opens the BITS virtual tour in a new tab. Choose ${esc(t[0])}, then ${esc(t[1])}.</small></span>`;
   if($('result').hidden)$('ask').after(a);else $('result').querySelector('.row').after(a)}
 let only='';
@@ -590,44 +626,57 @@ function selEdge(i){const e=D.edges[i];hand.clearLayers();L.polyline([D.nodes[e[
   $('ed').onclick=()=>{remember();D.edges=D.edges.filter(q=>q!==e);hand.clearLayers();$('prop').hidden=true;keep()}}
 
 /* ---------- OpenStreetMap import ---------- */
+function fromXml(txt){const x=new DOMParser().parseFromString(txt,'text/xml');if(x.querySelector('parsererror')||!x.querySelector('osm'))throw Error('That file is not an OpenStreetMap export.');
+  return[...x.querySelectorAll('osm>node,osm>way')].map(n=>({type:n.nodeName,id:n.getAttribute('id'),lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),nodes:[...n.querySelectorAll('nd')].map(d=>d.getAttribute('ref')),tags:Object.fromEntries([...n.querySelectorAll('tag')].map(t=>[t.getAttribute('k'),t.getAttribute('v')]))}))}
+/* The code between these two marks also runs in tools/build-campuses.mjs */
+/*osm-start*/
 function category(t){const a=t.amenity||'';
+  if(/\b(lecture|class ?rooms?|academic|department|dept|school of|centre (for|of)|center (for|of)|laborator(y|ies)|faculty of)\b/i.test(t.name)&&!/school|kindergarten/.test(a))return'Academic';
   if(/cafe|restaurant|fast_food|food_court|ice_cream|canteen/.test(a)||/\b(mess|canteen|cafe|redi)\b/i.test(t.name))return'Food';
-  if(/dormitory|hostel/.test((t.building||'')+(t.tourism||''))||/\b(bhawan|hostel)\b/i.test(t.name))return'Hostel';
+  if(/dormitory|hostel/.test((t.building||'')+(t.tourism||''))||/\b(bhawan|hostels?|hall of residence|boys hall|girls hall|halls)\b/i.test(t.name))return'Hostel';
   if(/pitch|sports_centre|track|stadium|swimming_pool/.test(t.leisure||'')||t.sport||/ground|court|gym/i.test(t.name))return'Sports';
   if(/library|university|college|school/.test(a+(t.building||''))||/\b(fd|nab|department|workshop|lab|library|academic|ltc)\b/i.test(t.name))return'Academic';
   if(t.shop||t.office||/bank|atm|hospital|clinic|pharmacy|post_office|fuel|doctors/.test(a))return'Services';
   if(t.historic||t.tourism||t.leisure||/theatre|place_of_worship/.test(a))return'Landmark';return'Other'}
-function fromXml(txt){const x=new DOMParser().parseFromString(txt,'text/xml');if(x.querySelector('parsererror')||!x.querySelector('osm'))throw Error('That file is not an OpenStreetMap export.');
-  return[...x.querySelectorAll('osm>node,osm>way')].map(n=>({type:n.nodeName,id:n.getAttribute('id'),lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),nodes:[...n.querySelectorAll('nd')].map(d=>d.getAttribute('ref')),tags:Object.fromEntries([...n.querySelectorAll('tag')].map(t=>[t.getAttribute('k'),t.getAttribute('v')]))}))}
-function useOsm(els){
-  const P={},nodes={},edges=[],inB=p=>p&&p[0]>BBOX[0]&&p[0]<BBOX[2]&&p[1]>BBOX[1]&&p[1]<BBOX[3];
-  for(const e of els)if(e.type==='node')P[e.id]=[+e.lat.toFixed(6),+e.lon.toFixed(6)];
-  const found=[];
-  for(const e of els){const t=e.tags;if(!t)continue;
-    if(e.type==='way'&&t.highway){if(/motorway|trunk|construction|proposed|raceway/.test(t.highway)||t.foot==='no'||t.area==='yes')continue;
-      for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(!inB(P[a])||!inB(P[b]))continue;nodes['n'+a]=P[a];nodes['n'+b]=P[b];edges.push(['n'+a,'n'+b,t.name||'',t.highway==='steps'?1:0])}
-    }else if(t.name&&!t.boundary&&!t.place&&!t.landuse&&!t.natural&&!t.route&&!(t.amenity==='university')){
+// Turns OpenStreetMap elements into a campus: walkways and named places inside the box, and inside the campus boundary when we know it.
+function osmQuery(box,ids=[]){const b=box.join(','),w=ids.filter(i=>i[0]==='w').map(i=>i.slice(1)),r=ids.filter(i=>i[0]==='r').map(i=>i.slice(1));
+  return`[out:json][timeout:60];`+(ids.length?`(${w.length?`way(id:${w});`:''}${r.length?`rel(id:${r});`:''});out geom;`:'')+`way["highway"](${b});out body;>;out skel qt;nwr["name"][!"highway"][!"boundary"][!"place"][!"waterway"][!"natural"][!"railway"][!"landuse"][!"route"][!"power"](${b});out center;`}
+function osmCampus(els,box,ids=[]){
+  const ky=111195,kx=ky*Math.cos((box[0]+box[2])/2*Math.PI/180),P={},segs=[],nodes={},edges=[],places=[],sl=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),far=(a,b)=>Math.hypot((a[1]-b[1])*kx,(a[0]-b[0])*ky);
+  for(const e of els){if(e.type==='node')P[e.id]=[+e.lat.toFixed(6),+e.lon.toFixed(6)];
+    if(ids.includes(e.type[0]+e.id)){const lines=e.geometry?[e.geometry]:(e.members||[]).filter(m=>m.geometry&&m.role!=='inner').map(m=>m.geometry);for(const l of lines)for(let i=1;i<l.length;i++)if(l[i-1]&&l[i])segs.push([[l[i-1].lat,l[i-1].lon],[l[i].lat,l[i].lon]])}}
+  const inside=(p,gap)=>{if(!p||p[0]<box[0]||p[0]>box[2]||p[1]<box[1]||p[1]>box[3])return false;if(!segs.length)return true;let c=false,d=1e9;
+    for(const [a,b]of segs){if((a[0]>p[0])!==(b[0]>p[0])&&p[1]<(b[1]-a[1])*(p[0]-a[0])/(b[0]-a[0])+a[1])c=!c;
+      const x=(b[1]-a[1])*kx,y=(b[0]-a[0])*ky,t=Math.max(0,Math.min(1,((p[1]-a[1])*kx*x+(p[0]-a[0])*ky*y)/(x*x+y*y||1)));d=Math.min(d,Math.hypot((p[1]-a[1])*kx-x*t,(p[0]-a[0])*ky-y*t))}return c||d<gap};
+  const memo={},near=n=>memo[n]??=inside(P[n],60),id={};let k=0;const nid=n=>{id[n]??=(k++).toString(36);nodes[id[n]]=P[n];return id[n]};
+  const done=new Set();
+  for(const e of els){const t=e.tags;if(!t||ids.includes(e.type[0]+e.id)||done.has(e.type+e.id))continue;done.add(e.type+e.id);
+    if(e.type==='way'&&t.highway){if(/motorway|trunk|construction|proposed|raceway/.test(t.highway)||t.foot==='no'||t.area==='yes'||t.access==='no')continue;
+      for(let i=1;i<e.nodes.length;i++){const a=e.nodes[i-1],b=e.nodes[i];if(near(a)&&near(b))edges.push([nid(a),nid(b),t['name:en']||t.name||'',t.highway==='steps'?1:0])}
+    }else if(t.name&&!t.highway&&!t.boundary&&!t.place&&!t.landuse&&!t.natural&&!t.route&&!t.waterway&&!t.railway&&!t.power&&t.amenity!=='university'){
       let p=e.type==='node'?P[e.id]:e.center&&[e.center.lat,e.center.lon];
-      if(!p&&e.nodes){const q=e.nodes.map(n=>P[n]).filter(Boolean);if(q.length){const la=q.map(v=>v[0]),lo=q.map(v=>v[1]);p=[(Math.min(...la)+Math.max(...la))/2,(Math.min(...lo)+Math.max(...lo))/2]}}
-      if(inB(p))found.push({n:t['name:en']||t.name,c:category(t),lat:+p[0].toFixed(6),lon:+p[1].toFixed(6)})}}
-  if(!edges.length)throw Error('No campus walkways were found in that map data.');
-  remember();D.nodes=nodes;D.edges=edges;D.links.forEach(attach);let add=0;
+      if(!p&&e.nodes){const q=e.nodes.map(n=>P[n]).filter(Boolean);if(q.length)p=[0,1].map(i=>(Math.min(...q.map(v=>v[i]))+Math.max(...q.map(v=>v[i])))/2)}
+      if(!inside(p,20))continue;p=p.map(v=>+v.toFixed(6));const n0=(t['name:en']||t.name).trim();
+      if(!n0||places.some(q=>sl(q.n)===sl(n0)&&far([q.lat,q.lon],p)<90))continue;
+      let n=n0,j=2;while(places.some(q=>sl(q.n)===sl(n)))n=`${n0} (${j++})`;places.push({n,c:category(t),lat:p[0],lon:p[1]})}}
+  return{v:4,nodes,edges,places,plans:[],links:[]}}
+/*osm-end*/
+function useOsm(els){const g=osmCampus(els,BBOX,CAMP.osm);
+  if(!g.edges.length)throw Error('No campus walkways were found in that map data.');
+  remember();D.nodes=g.nodes;D.edges=g.edges;D.links.forEach(attach);let add=0;
   const known=new Set(D.places.flatMap(p=>(p.aka||[]).map(slug)));
-  for(const f of found)if(!known.has(slug(f.n))&&!D.places.some(p=>slug(p.n)===slug(f.n)&&dist([p.lat,p.lon],[f.lat,f.lon])<90)){
+  for(const f of g.places)if(!known.has(slug(f.n))&&!D.places.some(p=>slug(p.n)===slug(f.n)&&dist([p.lat,p.lon],[f.lat,f.lon])<90)){
     let n=f.n,k=2;while(D.places.some(p=>slug(p.n)===slug(n)))n=`${f.n} (${k++})`;D.places.push({...f,n});add++}
-  keep();est(`Loaded ${edges.length} walkway pieces and ${add} more places.`);
+  keep();est(`Loaded ${g.edges.length} walkway pieces and ${add} more places.`);
 }
+async function askOsm(){for(const h of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),60000);const r=await fetch(h,{method:'POST',body:new URLSearchParams({data:osmQuery(BBOX,CAMP.osm)}),signal:c.signal});if(!r.ok)throw 0;const j=await r.json();clearTimeout(k);if(!j.elements?.length)throw 0;return j.elements}catch{}}return null}
 $('osm').onclick=async()=>{
   $('osm').disabled=true;est('Loading. This can take up to a minute.');
-  const [s,w,n,e]=BBOX,b=BBOX.join(','),q=`[out:json][timeout:25];(way["highway"](${b});nwr["name"][!"highway"](${b}););out body center;>;out skel qt;`;
-  const srcs=['https://overpass-api.de/api/interpreter?data=','https://overpass.private.coffee/api/interpreter?data='].map(u=>u+encodeURIComponent(q));
-  srcs.push(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w},${s},${e},${n}`);
-  let ok=false;
-  for(const u of srcs){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),30000);const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;const j=await r.json();clearTimeout(k);useOsm(j.elements);ok=true;break}catch{}}
-  if(!ok)$('est').innerHTML=`OpenStreetMap did not answer. Try again later, or open <a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/export#map=16/28.3600/75.5877">its Export page</a>, press Export, then use "Open a map file" here.`;
+  let ok=false;const els=await askOsm();if(els)try{useOsm(els);ok=true}catch{}
+  if(!ok)$('est').innerHTML=`OpenStreetMap did not answer. Try again later, or open <a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/export#map=16/${(BBOX[0]+BBOX[2])/2}/${(BBOX[1]+BBOX[3])/2}">its Export page</a>, press Export, then use "Open a map file" here.`;
   $('osm').disabled=false};
 $('pick').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await f.text(),old=t.match(/<script id="campus-data" type="application\/json">([^<]*)/);if(old){const d=JSON.parse(old[1]);if(!d.nodes||!d.places)throw Error('No map was found in that file.');remember();D=d;upgrade();keep();est('Loaded the map from your earlier site.');}else if(t.trim()[0]==='{')useOsm(JSON.parse(t).elements||[]);else useOsm(fromXml(t))}catch(x){est(x.message||'That file could not be read.')}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await f.text(),old=t.match(/<script id="campus-data" type="application\/json">([^<]*)/);if(old){const d=JSON.parse(old[1]);if(!d.nodes||!d.places)throw Error('No map was found in that file.');remember();D=d;upgrade();keep();est('Loaded the map from your earlier site.');}else if(t.trim()[0]==='{'&&JSON.parse(t).places){remember();D=JSON.parse(t);upgrade();keep();est('Loaded the map from that file.')}else if(t.trim()[0]==='{')useOsm(JSON.parse(t).elements||[]);else useOsm(fromXml(t))}catch(x){est(x.message||'That file could not be read.')}};
 function csv(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
   for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+=c;i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){rows.at(-1).push(v);v=''}else if(c==='\n'){rows.at(-1).push(v);v='';rows.push([])}else v+=c}
   rows.at(-1).push(v);return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean))}
@@ -640,7 +689,8 @@ $('rfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 $('rtemp').onclick=()=>{const c=v=>'"'+String(v).replace(/"/g,'""')+'"',L1=['building,rooms,floor,directions,step-free directions'];
   for(const p of D.places)if(p.rooms)p.rooms.forEach(x=>L1.push([p.n,x.r,x.f,x.d,x.s].map(c).join(',')));else if(/Hostel|Academic/.test(p.c))L1.push(c(p.n)+',,,,');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+L1.join('\n')],{type:'text/csv'}));a.download='rooms.csv';a.click()};
-$('save').onclick=()=>{const json=JSON.stringify(D).replace(/</g,'\\u003c');
+$('save').onclick=()=>{if(!PIL){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...D,edited:true})],{type:'application/json'}));a.download=CAMP.id+'.json';a.click();return}
+  const json=JSON.stringify(D).replace(/</g,'\\u003c');
   const html=SRC.replace(/(<script id="campus-data" type="application\/json">)[^<]*/,(_,a)=>a+json);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 let sure=0;$('reset').onclick=()=>{if(!sure){sure=setTimeout(()=>{sure=0;$('reset').textContent='Discard my changes'},4000);$('reset').textContent='Press again to discard';return}
@@ -650,7 +700,38 @@ function mode(){editing=location.hash==='#edit';if(editing&&on3)show3(false);$('
   from=to=null;map.getContainer().style.cursor='';if(editing)setTool('select');refresh();
   if(!editing&&first){const q=new URLSearchParams(location.search),g=k=>{const p=D.places.find(p=>slug(p.n)===q.get(k));return p?(q.get(k+'room')&&findRoom(p,q.get(k+'room')))||p:null};from=g('from');to=g('to');if(to&&!from)from=ME}
   const start3=first&&!editing&&new URLSearchParams(location.search).get('view')==='3d';first=false;update(true);if(start3)show3(true)}
-addEventListener('hashchange',mode);mode();
+/* ---------- campus picker ---------- */
+let grp='';
+async function drawCamps(){const L=await campuses(),q=$('cq').value.trim().toLowerCase(),box=$('clist');
+  if(!L){box.innerHTML=`<p>${location.protocol==='file:'?'Other campuses work on the website, not when the file is opened from your computer.':'The list could not load. Check your connection and try again.'}</p>`;return}
+  const gs=[...new Set(L.map(c=>c.group))];$('cg').innerHTML=['',...gs].map(g=>`<button type="button" data-g="${esc(g)}" aria-pressed="${g===grp}">${esc(g||'All')}</button>`).join('');
+  const hit=L.filter(c=>(!grp||c.group===grp)&&q.split(/\s+/).every(w=>(c.name+' '+c.city+' '+c.group+' '+c.id.replace(/-/g,' ')).toLowerCase().includes(w)));
+  box.innerHTML=hit.map(c=>`<button type="button" data-id="${esc(c.id)}"${c.id===CAMP.id?' aria-current="true"':''}><span>${esc(c.name)}<small>${esc(c.city)}</small></span><em>${c.id===HOME.id?'Rooms and 3D':c.places!=null?`${c.places} places`:''}</em></button>`).join('')||'<p>No campus matches. You can request it below.</p>'}
+const pane=req=>{$('creq').hidden=!req;for(const i of['clist','cfoot','cfind'])$(i).hidden=req;$('ctitle').textContent=req?'Request a campus':'Choose a campus';(req?$('rn'):$('cq')).focus({preventScroll:true})};
+$('where').onclick=()=>{$('cq').value='';$('camp').showModal();pane(false);drawCamps()};
+$('cx').onclick=()=>$('camp').close();$('camp').onclick=e=>{if(e.target===$('camp'))$('camp').close()};
+$('cq').oninput=drawCamps;$('cg').onclick=e=>{const b=e.target.closest('[data-g]');if(b){grp=b.dataset.g;drawCamps().then(()=>[...$('cg').children].find(x=>x.dataset.g===grp)?.focus())}};
+$('clist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.dataset.id===CAMP.id)return $('camp').close();try{localStorage.setItem(LAST,b.dataset.id)}catch{}location.href=location.pathname+'?campus='+encodeURIComponent(b.dataset.id)};
+$('creqb').onclick=()=>{$('rn').value=$('cq').value;pane(true)};$('rback').onclick=()=>pane(false);
+$('creq').onsubmit=e=>{e.preventDefault();const u=new URL(REQUESTS);u.searchParams.set('title','Add a campus: '+$('rn').value.trim());u.searchParams.set('body',`Institution: ${$('rn').value.trim()}\nCity and state: ${$('rc').value.trim()}\n\n${$('rm').value.trim()}`);window.open(u.href,'_blank','noopener');$('camp').close();e.target.reset()};
+
+/* ---------- start ---------- */
+async function openCampus(){
+  const L=await campuses(),c=L?.find(c=>c.id===askedFor);
+  if(!c){try{localStorage.removeItem(LAST)}catch{}say(L?'That campus is not on the list. Choose one from the menu at the top.':'The list of campuses could not load. Check your connection and refresh the page.');$('list').innerHTML='';$('wname').textContent='Choose a campus';return false}
+  CAMP=c;BBOX=c.box;KX=R*rad*Math.cos((c.box[0]+c.box[2])/2*rad);$('wname').textContent=c.name;$('offic').textContent=c.name;document.title='Campus Compass - '+c.name;try{localStorage.setItem(LAST,c.id)}catch{}
+  map.fitBounds([[c.box[0],c.box[1]],[c.box[2],c.box[3]]],{animate:false,paddingTopLeft:[cover()[0],0],paddingBottomRight:[0,cover()[1]]});
+  say('Loading the campus map');let d=null;const CK='campus-data:'+c.id,ok=x=>x?.nodes&&x.edges?.length;
+  try{const r=await fetch(`campuses/${c.id}.json`);if(r.ok)d=await r.json()}catch{}
+  if(!ok(d))try{const x=JSON.parse(localStorage.getItem(CK));if(ok(x?.d)&&Date.now()-x.t<30*864e5)d=x.d}catch{}
+  if(!ok(d)){say('Loading this campus from OpenStreetMap. The first time can take up to a minute.');const e=await askOsm();if(e){d=osmCampus(e,c.box,c.osm);if(ok(d))try{localStorage.setItem(CK,JSON.stringify({t:Date.now(),d}))}catch{}}}
+  if(!ok(d)){say('The map for this campus could not load. Please try again in a few minutes.');return true}
+  ORIG=JSON.stringify(d);D=draft()||d;upgrade();return true}
+function few(){if(!PIL&&D.edges.length&&D.places.length<15&&!to&&!from)say(`Only ${D.places.length} places are named here so far. You can help by adding more on OpenStreetMap.`)}
+if(PIL){try{if(new URLSearchParams(location.search).get('campus'))localStorage.setItem(LAST,HOME.id)}catch{}addEventListener('hashchange',mode);mode()}
+else{for(const b of[$('to3'),document.querySelector('[data-l]')])b.closest('.lv').hidden=true;setLevel('');$('tourl').hidden=true;$('to').placeholder='A place on campus';$('offic').textContent='college';
+  $('save').textContent='Download map file';$('savep').textContent='You get a map file with your changes. Put it in the campuses folder on GitHub to replace the old one.';
+  openCampus().then(ok=>{if(!ok)return;const m=$('msg').textContent,bad=!D.edges.length;addEventListener('hashchange',mode);mode();if(bad)say(m);else few()})}
 }
 </script>
 </body>
