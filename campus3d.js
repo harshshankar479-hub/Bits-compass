@@ -215,19 +215,22 @@ export function open3d(el,api){
   const tops={};for(const m of picks){const b=new T.Box3().setFromObject(m),n=m.userData.place;(tops[n]??=new T.Box3()).union(b)}
   const names=Object.entries(tops).map(([n,b])=>{const s=document.createElement('button');s.textContent=n.replace(/ \(.*\)/,'').replace('New Academic Building','NAB').replace('Auditorium','Clock Tower');s.tabIndex=-1;lab.append(s);const c=b.getCenter(new T.Vector3());c.y=b.max.y+3;s.onclick=()=>api.pick(n);
     return{n,s,c,big:/Clock|Auditorium|Rotunda|FD-|NAB|New Academic|Library|Temple|Shiv|Bhawan|Workshop/.test(n)}});
-  /* The map look: the same buildings as plain sandstone blocks on a dark ground, seen from above.
+  /* The map look: the same buildings as plain peach blocks on a near-black ground, seen from above.
      Each mesh keeps its real material so the two looks can be swapped. */
-  let look='real';const MAP={ground:'#20284f',park:'#2b3a5e',road:'#5b689f',block:'#efd6a6'},parts=[];
+  let look='real';const MAP={ground:'#1a232d',park:'#22303c',road:'#2f3d4a',line:'#a9b6c2',block:'#ffc09c'},parts=[];
   scene.traverse(m=>{if(!m.isMesh||m.renderOrder===-1)return;const b=new T.Box3().setFromObject(m),p=m.userData.place;
     const k=leafy.has(m)?null:m===soil?'ground':paved.has(m)?'road':p==='Rotunda'&&m.material.map?'keep':m.castShadow||(p&&b.max.y>.9)?'block':b.max.y>.9?null:'park';
     parts.push({m,real:m.material,vis:m.visible,k,flat:k&&k!=='keep'?mat(MAP[k],{side:m.material.side}):m.material})});
+  // thin pale lines along every road and path
+  const thin=[];for(const e of api.data().edges){const a=api.data().nodes[e[0]],b=api.data().nodes[e[1]];if(!a||!b)continue;const p=LL(...a),q=LL(...b);thin.push(p[0],height(...p)+.5,p[1],q[0],height(...q)+.5,q[1])}
+  const lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(thin,3)),new T.LineBasicMaterial({color:MAP.line}));lines.visible=false;scene.add(lines);
   const pinBox=document.createElement('div');pinBox.className='pins';el.append(pinBox);let pins=[];
   function makePins(){pinBox.textContent='';pins=api.data().places.map(q=>{const s=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span'),[c,icon]=api.icon(q);
     i.innerHTML=icon;t.textContent=q.n.replace('New Academic Building (NAB)','NAB').replace(/ \(.*\)/,'');s.title=q.n;s.tabIndex=-1;s.style.setProperty('--c',c);s.append(i,t);s.onclick=()=>api.pick(q.n);pinBox.append(s);
     const [x,z]=LL(q.lat,q.lon);return{n:q.n,s,t,c:new T.Vector3(x,(tops[q.n]?.max.y||0)+1,z),rank:q.rooms?1:q.c==='Landmark'?2:3,w:t.offsetWidth}})}
   function setLook(l){for(const [m,o]of tint)m.material=o;tint=[];look=l;const flatLook=l==='map';el.classList.toggle('maplook',flatLook);
     for(const p of parts){p.m.material=flatLook?p.flat:p.real;p.m.visible=flatLook?!!p.k&&p.vis:p.vis}
-    scene.background=new T.Color(flatLook?MAP.ground:'#d3e2ea');scene.fog=flatLook?null:haze;sky.visible=!flatLook;
+    scene.background=new T.Color(flatLook?MAP.ground:'#d3e2ea');scene.fog=flatLook?null:haze;sky.visible=!flatLook;lines.visible=flatLook;
     ctl.maxPolarAngle=flatLook?.8:1.42;R.shadowMap.needsUpdate=true;if(flatLook)makePins()}
   let dirty=true,raf=0,on=true;const wake=()=>{dirty=true;if(!raf&&on)raf=requestAnimationFrame(loop)};
   const p=new T.Vector3();
@@ -257,7 +260,7 @@ export function open3d(el,api){
   function pin(x,z,y,c){const g=new T.Group(),m=new T.MeshLambertMaterial({color:c,depthTest:false,transparent:true});const a=new T.Mesh(new T.SphereGeometry(4,24,16),m),b=new T.Mesh(new T.ConeGeometry(3.3,8,24),m);a.position.y=11;b.position.y=5;b.rotation.x=Math.PI;const d=new T.Mesh(new T.SphereGeometry(1.7,16,12),new T.MeshBasicMaterial({color:'#fff',depthTest:false,transparent:true}));d.position.set(0,11,3.4);d.renderOrder=22;a.renderOrder=b.renderOrder=21;g.add(a,b,d);g.position.set(x,y,z);live.add(g)}
   function refresh(fit){live.clear();me=null;for(const [m,o]of tint)m.material=o;tint=[];const s=api.state(),all=[];
     if(s.to){const t=s.to.base||s.to;for(const m of picks)if(m.userData.place===t.n){tint.push([m,m.material]);const n=m.material.clone();n.emissive=new T.Color('#d9431a');n.emissiveIntensity=s.to.shapes?.length?.12:.3;m.material=n}
-      for(const q of s.to.shapes||[]){const nb=t.k==='nab',y=nb?(q.l?-3.6:-7.4):q.l*FL+.3,g=[q.q.map(a=>LL(...a))],o=flatM('#e0461c',.72);const w=new T.Mesh(walls(g,y,3.3),o),r=new T.Mesh(flat(g,y+3.3),flatM('#ff8b66',.8));w.renderOrder=15;r.renderOrder=16;live.add(w,r)}}
+      for(const q of s.to.shapes||[]){const nb=t.k==='nab',y=nb?(q.l?-3.6:-7.4):q.l*FL+.3,g=[q.q.map(a=>LL(...a))],o=flatM('#e0461c',.72);const w=new T.Mesh(walls(g,y,3.3),o),r=new T.Mesh(flat(g,y+3.3),flatM(look==='map'?'#d9431a':'#ff8b66',look==='map'?1:.8));w.renderOrder=15;r.renderOrder=16;live.add(w,r)}}
     if(s.route){const P=s.route.map(a=>LL(...a));ribbon(P,6.4,flatM('#ffffff',.95),.5,10);ribbon(P,4,flatM('#d9431a',1),.55,11);all.push(...P)}
     if(s.from&&!s.from.me){const c=LL(s.from.lat,s.from.lon);pin(c[0],c[1],0,'#232c6b');all.push(c)}
     if(s.to){const c=s.to.at?LL(...s.to.at):LL(s.to.lat,s.to.lon);pin(c[0],c[1],s.to.shapes?.[0]&&s.to.base.k!=='nab'?s.to.shapes[0].l*FL+3:0,'#c5401d');all.push(c)}
