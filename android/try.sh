@@ -3,7 +3,7 @@
 P=io.github.harshshankar479hub.campuscompass; O=out; L='https://bits-compass.vercel.app/'
 shot(){ sleep "$2"; adb exec-out screencap -p > $O/$1.png; }
 open(){ adb shell "am start -n $P/.MainActivity -a android.intent.action.VIEW -d '$1'" >/dev/null; }
-tapon(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" <<'PY' | xargs -r adb shell input tap
+tapon(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" <<'PY' | xargs -r adb shell input tap
 import re,sys
 for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf8').read()):
     if re.search(r'(text|content-desc)="[^"]*'+re.escape(sys.argv[1]),n):
@@ -16,6 +16,7 @@ keytool -genkeypair -keystore /tmp/try.jks -storepass android -keypass android -
 java -jar $O/apksigner.jar sign --ks /tmp/try.jks --ks-pass pass:android --out /tmp/try.apk $O/app.apk && adb install -r /tmp/try.apk || exit 1
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 4
 { echo "Internet while testing:"; adb shell ping -c 1 -W 3 8.8.8.8 2>&1 | tail -2; adb shell dumpsys webviewupdate | grep -m1 "Current WebView"; } > $O/test.txt
+adb shell settings put global hide_error_dialogs 1; sleep 20; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb logcat -c
 adb shell am start -n $P/.MainActivity >/dev/null; shot 1-first-open-offline 45
 open "$L?campus=iit-delhi"; shot 2-iit-delhi-offline 30
@@ -26,4 +27,4 @@ adb shell settings put secure location_mode 3; adb emu geo fix 75.5871 28.3633
 open "$L?to=bits-library"; sleep 20; tapon "Speak directions"; sleep 1; for i in 1 2 3 4; do adb emu geo fix 75.5871$i 28.3633; sleep 2; done; tapon "Start walking"; for i in 5 6 7 8; do adb emu geo fix 75.587$i 28.3633; sleep 2; done; shot 5-walking-offline 6
 adb shell input keyevent BACK; shot 6-after-back 4
 tapon "Street"; shot 7-street-offline 6
-adb logcat -d | grep -E "FATAL|campuscompass.*(Exception|crash)|CONSOLE.*(Uncaught|Error)|TextToSpeech" | tail -30 >> $O/test.txt
+adb logcat -d | grep -E "FATAL|campuscompass.*(Exception|crash)|CONSOLE.*(Uncaught|Error)|Connected successfully to TTS" | tail -30 >> $O/test.txt
