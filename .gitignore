@@ -2,3 +2,9 @@
 *.keystore
 android/.gradle
 android/**/build
+ios/node_modules
+ios/www
+ios/*.xcodeproj
+ios/App/Info.plist
+ios/dd
+ios/ds

@@ -1,0 +1,47 @@
+name: Build iPhone app
+# Builds the app, tries it on a simulated iPhone, and makes an unsigned .ipa. Signing needs the owner's Apple account and never happens here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios-app.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        working-directory: ios
+        run: |
+          npm install --no-audit --no-fund --silent && node prepare.mjs
+          brew install xcodegen >/dev/null && xcodegen generate
+          mkdir -p ../out && xcodebuild -version | tee ../out/info.txt
+      - name: Build for iPhone
+        working-directory: ios
+        run: |
+          xcodebuild -project CampusCompass.xcodeproj -scheme CampusCompass -configuration Release -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*App.swift|BUILD" | tee ../out/build.txt
+          mkdir Payload && cp -R dd/Build/Products/Release-iphoneos/CampusCompass.app Payload/ && zip -qry ../out/CampusCompass-unsigned.ipa Payload
+          plutil -p Payload/CampusCompass.app/Info.plist | grep -E "BundleIdentifier|ShortVersion|MinimumOS|DTSDKName" >> ../out/info.txt
+      - name: Try it on a simulated iPhone
+        working-directory: ios
+        run: |
+          xcodebuild -project CampusCompass.xcodeproj -scheme CampusCompass -configuration Debug -sdk iphonesimulator -derivedDataPath ds CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD"
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          B=io.github.harshshankar479hub.campuscompass
+          xcrun simctl boot $ID && xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID ds/Build/Products/Debug-iphonesimulator/CampusCompass.app
+          xcrun simctl privacy $ID grant location $B && xcrun simctl location $ID set 28.3633,75.5871
+          shot(){ xcrun simctl terminate $ID $B 2>/dev/null || true; xcrun simctl launch $ID $B -open "$2" >/dev/null; sleep $3; xcrun simctl io $ID screenshot ../out/$1.png >/dev/null; }
+          shot warm "" 60; shot 1-home "" 25; shot 2-route "?campus=bits-goa&from=ah-4&to=library" 25; shot 3-3d "?from=rotunda&to=fd-1&toroom=1204&view=3d" 30; shot 4-location "?to=bits-library" 25
+          rm ../out/warm.png
+      - name: Save to the ios-build branch
+        if: always()
+        working-directory: out
+        run: |
+          printf '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b ios-build && git config user.name ios-app && git config user.email ios-app@users.noreply.github.com
+          git add -A && git commit -qm "iPhone build from ${GITHUB_SHA:0:7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-build

@@ -247,7 +247,7 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
   <section id="ask" hidden><p id="askt"></p><button class="main" id="useme">Use my current location</button></section>
   <a id="tour" target="_blank" rel="noopener" href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" hidden></a>
   <section id="browse" class="cat"><div id="chips" role="group" aria-label="Type of place"></div><div id="list"></div></section>
-  <footer>Student-made guide, not an official <span id="offic">BITS Pilani</span> site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <span id="tourl"><a href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" target="_blank" rel="noopener">BITS 360° virtual tour</a>.</span> <a href="#edit">Edit map</a> <a href="privacy.html">Privacy</a></footer>
+  <footer>Student-made guide, not an official <span id="offic">BITS Pilani</span> site. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <span id="tourl"><a href="https://www.bits-pilani.ac.in/Pilani-Campus-Virtual-tour/" target="_blank" rel="noopener">BITS 360° virtual tour</a>.</span> <a href="#edit" id="toedit">Edit map</a> <a href="privacy.html">Privacy</a></footer>
   </div>
 </main>
 <main id="edit" hidden>
@@ -577,7 +577,8 @@ function draw(fit){
 $('swap').onclick=()=>{[from,to]=[to&&!to.me?to:null,from&&!from.me?from:null];stopWalk();update(true)};
 $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
-$('share').onclick=async()=>{const u=new URL(location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(can3()&&(!on3||look==='real'))u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+$('share').onclick=async()=>{const u=new URL(window.nativeApp?'https://bits-compass.vercel.app/':location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(can3()&&(!on3||look==='real'))u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+  if(window.nativeApp){nativeApp.share(u.href);return}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
 /* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
 const TOUR={'rotunda':['Campus','Rotunda'],'saraswati-temple':['Campus','Saraswati Temple'],'gandhi-statue':['Campus','Gandhi Statue'],'patel-statue':['Campus','Patel Statue'],'rakesh-kapoor-innovation-centre':['Campus','RK Innovation Centre'],'student-activity-centre-sac':['Campus','Student Activity Centre'],'pilani-gallery':['Campus','Pilani Gallery'],'aditya-vikram-birla-memorial':['Campus','Aditya Vikram Birla Memorial'],'main-gate':['Campus','Main Gate'],'clock-tower':['Campus','Clock Tower'],'shiv-ganga':['Campus','Shiv Ganga'],
@@ -595,7 +596,7 @@ $('browse').onclick=e=>{const b=e.target.closest('[data-i]');if(b){to=D.places[b
 /* ---------- live GPS and compass ---------- */
 function locate(){
   if(watch!=null)return;
-  if(!navigator.geolocation||!window.isSecureContext){setTimeout(()=>say('Your location needs an https:// web address. Choose a starting place from the list instead.'));return}
+  if(!navigator.geolocation||!(window.isSecureContext||window.nativeApp)){setTimeout(()=>say('Your location needs an https:// web address. Choose a starting place from the list instead.'));return}
   watch=navigator.geolocation.watchPosition(p=>{const first=!fix;fix=[p.coords.latitude,p.coords.longitude];fix.acc=p.coords.accuracy;
     if(walking)onMove();else if(from?.me||first)update(from?.me&&first)},
    e=>{if(e.code!==1&&fix)return;navigator.geolocation.clearWatch(watch);watch=null;const w=walking;stopWalk();if(w||from?.me)say(e.code===1?'Location access is off. Choose a starting place from the list, or allow location for this site.':'Your location could not be found. Choose a starting place from the list.')},
@@ -632,8 +633,8 @@ function speak(id,t){if(!$('speak').checked||!walking||spoke===id||!window.speec
 function follow(){
   if(!cur||!fix)return;
   const a=along(),end=posOf(to),left=cur.len-a.m;
-  if(dist(fix,end)<ARRIVE||left<4){const t=to.x?`You've reached ${to.base.n}`:`You've arrived at ${to.n}`,more=indoors(to).join('. ');$('gotext').textContent=t;$('gosub').textContent=more;speak('end',t+'. '+more);target=bear(fix,end);point();return}
-  let i=cur.steps.findIndex(s=>s.m>a.m+8);if(i<0)i=cur.steps.length-1;const s=cur.steps[i];
+  if(dist(fix,end)<ARRIVE||left<4){const t=to.x?`You've reached ${to.base.n}`:`You've arrived at ${to.n}`,more=indoors(to).join('. ');$('gotext').textContent=t;$('gosub').textContent=more;if(spoke!=='end'){window.nativeApp?.buzz();if(!$('speak').checked)spoke='end'}speak('end',t+'. '+more);target=bear(fix,end);point();return}
+  let i=cur.steps.findIndex(s=>s.m>a.m+8);if(i<0)i=cur.steps.length-1;const s=cur.steps[i];if(i!==said)window.nativeApp?.buzz();
   target=bear(fix,at(cur,Math.min(s.m,a.m+25)));                                   // points along the path, not through buildings
   $('gotext').textContent=s.k===9?`${metres(left)} to ${to.base?.spot?to.n:base(to).n}`:`In ${metres(s.m-a.m)}: ${s.t}`;
   if(s.m-a.m<30||i!==said)speak(i+(s.m-a.m<30?'near':''),s.k===9?$('gotext').textContent:`In ${Math.round(s.m-a.m)} metres, ${s.t}`);said=i;
@@ -769,6 +770,7 @@ $('creq').onsubmit=e=>{e.preventDefault();const u=new URL(REQUESTS);u.searchPara
 if('serviceWorker' in navigator&&location.protocol==='https:'){const fresh=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   // The first visit loads before the offline copy is ready, so ask for the same files once more to save them.
   if(fresh)navigator.serviceWorker.ready.then(()=>setTimeout(()=>{for(const u of new Set(performance.getEntriesByType('resource').map(e=>e.name)))if(u.startsWith(new URL('.',location.href).href)||/leaflet\/|three@/.test(u))fetch(u).catch(()=>{})},7000))}
+if(window.nativeApp){$('toedit').remove();$('share').textContent='Share route'}
 /* ---------- start ---------- */
 async function openCampus(){
   const L=await campuses(),c=L?.find(c=>c.id===askedFor);
