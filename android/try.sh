@@ -11,16 +11,18 @@ for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf8').read()):
         if c>a and d>b: print((a+c)//2,(b+d)//2);break
 PY
 }
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+# The final, compressed build, with a throwaway signature so the simulated phone accepts it
+java -jar $O/apksigner.jar sign --ks ~/.android/debug.keystore --ks-pass pass:android --out /tmp/try.apk $O/app.apk && adb install -r /tmp/try.apk
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 4
 { echo "Internet while testing:"; adb shell ping -c 1 -W 3 8.8.8.8 2>&1 | tail -2; adb shell dumpsys webviewupdate | grep -m1 "Current WebView"; } > $O/test.txt
 adb logcat -c
 adb shell am start -n $P/.MainActivity >/dev/null; shot 1-first-open-offline 45
 open "$L?campus=iit-delhi"; shot 2-iit-delhi-offline 30
 open "$L?campus=bits-goa&from=ah-4&to=library&view=3d"; shot 3-route-3d-offline 40
-tapon "Share route"; shot 4-share 4; adb shell input keyevent BACK; sleep 1
+tapon "Share route"; sleep 3; adb shell dumpsys activity activities | grep -qiE "Resumed.*(Chooser|Resolver)" || tapon "Share route"; shot 4-share 5; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" >> $O/test.txt; adb shell input keyevent BACK; sleep 1
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
 adb shell settings put secure location_mode 3; adb emu geo fix 75.5871 28.3633
-open "$L?to=bits-library"; sleep 20; for i in 1 2 3 4; do adb emu geo fix 75.5871$i 28.3633; sleep 2; done; tapon "Start walking"; for i in 5 6 7 8; do adb emu geo fix 75.587$i 28.3633; sleep 2; done; shot 5-walking-offline 6
+open "$L?to=bits-library"; sleep 20; tapon "Speak directions"; sleep 1; for i in 1 2 3 4; do adb emu geo fix 75.5871$i 28.3633; sleep 2; done; tapon "Start walking"; for i in 5 6 7 8; do adb emu geo fix 75.587$i 28.3633; sleep 2; done; shot 5-walking-offline 6
 adb shell input keyevent BACK; shot 6-after-back 4
-adb logcat -d | grep -E "AndroidRuntime|chromium.*(Uncaught|Error)" | tail -30 >> $O/test.txt
+tapon "Street"; shot 7-street-offline 6
+adb logcat -d | grep -E "FATAL|campuscompass.*(Exception|crash)|CONSOLE.*(Uncaught|Error)|TextToSpeech" | tail -30 >> $O/test.txt
