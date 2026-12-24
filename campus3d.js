@@ -277,7 +277,7 @@ export function open3d(el,api){
   /* Working out which names fit is the slow part, so it runs a few times a second while the view moves
      and once more when it stops. In between, the visible names just follow their buildings. */
   const see=(q,v)=>{if(q.v!==v){q.v=v;q.s.style.visibility=v?'visible':'hidden'}},cls=(q,c,v)=>{if(q[c]!==v){q[c]=v;q.s.classList.toggle(c,v)}},px=(q,x,y)=>{q.s.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`+(look==='map'?'':' translate(-50%,-100%)')};
-  let W=1,H=1,placed=-1e9;
+  let W=1,H=1,placed=-1e9,busy=[];const under=r=>busy.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
   const spot=q=>{p.copy(q.c);if(look!=='map'&&(q.n===api.dest()||q.n===api.start()))p.y+=17;p.project(cam);q.x=(p.x+1)*W/2;q.y=(1-p.y)*H/2;q.off=p.z>1};
   // Every place keeps its pin. A name shows only where it doesn't cover a pin or another name.
   function placePins(){const w=W,h=H,d=api.dest(),a=api.start(),kept=[];let seen=[];const [cx]=api.cover();
@@ -286,10 +286,10 @@ export function open3d(el,api){
     if(C&&seen.length>25){const G=new Map(),k=(x,y)=>x*4096+y;seen=seen.filter(q=>{const X=Math.floor(q.x/28)+8,Y=Math.floor(q.y/28)+8;if(!q.key)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const o of G.get(k(X+i,Y+j))||[])if(Math.abs(o.x-q.x)<24&&Math.abs(o.y-q.y)<28){see(q,false);return false}
       const c=G.get(k(X,Y));c?c.push(q):G.set(k(X,Y),[q]);return true})}
     for(const q of seen){see(q,true);px(q,q.x,q.y);const r=[q.x+15,q.y-32,q.x+q.w+22,q.y-8],hit=k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1];
-      const no=(r[2]>w-66&&r[1]<300)||r[0]<cx+4||!q.key&&(kept.some(hit)||seen.some(o=>o!==q&&hit([o.x-13,o.y-32,o.x+13,o.y])));if(q.tv!==!no){q.tv=!no;q.t.style.visibility=no?'hidden':'inherit'}if(!no)kept.push(r)}}
+      const no=under(r)||r[2]>w-4||r[0]<cx+4||!q.key&&(kept.some(hit)||seen.some(o=>o!==q&&hit([o.x-13,o.y-32,o.x+13,o.y])));if(q.tv!==!no){q.tv=!no;q.t.style.visibility=no?'hidden':'inherit'}if(!no)kept.push(r)}}
   function placeNames(){const w=W,h=H,[cx,cy]=api.cover(),kept=[],d=api.dest();for(const q of names)q.far=q.c.distanceTo(cam.position);
     for(const q of [...names].sort((a,b)=>(b.n===d)-(a.n===d)||b.big-a.big||a.far-b.far)){spot(q);const {x,y,far}=q,m=q.w/2+4;
-      const r=[x-m,y-30,x+m,y];const no=q.off||r[0]<cx+6||r[2]>w-64||y<34||y>h-cy-6||(!q.big&&far>420)||far>(C?Math.max(1050,Math.max(wide,deep)*1.6):1050)||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
+      const r=[x-m,y-30,x+m,y];const no=q.off||r[0]<cx+6||r[2]>w-6||under(r)||y<34||y>h-cy-6||(!q.big&&far>420)||far>(C?Math.max(1050,Math.max(wide,deep)*1.6):1050)||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
       see(q,!no);cls(q,'on',q.n===d);if(!no){kept.push(r);px(q,x,y)}}}
   function place(now){const t=performance.now();if(now||t-placed>140){placed=t;look==='map'?placePins():placeNames()}else for(const q of look==='map'?pins:names)if(q.v){spot(q);px(q,q.x,q.y)}}
   /* If the device can't keep up, the picture is drawn a little softer while it moves and sharp again when it stops. */
@@ -304,7 +304,7 @@ export function open3d(el,api){
     const m=ctl.update();if(C){const d=cam.position.distanceTo(ctl.target);haze.near=Math.max(520,d*1.35);haze.far=Math.max(1900,d*4.5)}if(dirty||m){dirty=false;const go=m||!!fly;if(go){pace(t);setRes(res)}R.render(scene,cam);place(!go);clearTimeout(rest);rest=setTimeout(settle,170);raf=requestAnimationFrame(loop)}else if(fly)raf=requestAnimationFrame(loop)}
   ctl.addEventListener('change',wake);ctl.addEventListener('start',()=>{fly=null});
   const go=(b,d)=>{fly={a:cam.position.clone(),b,c:ctl.target.clone(),d,t0:performance.now()};wake()};
-  function size(){const w=W=el.clientWidth,h=H=el.clientHeight,[x,y]=api.cover();if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
+  function size(){const w=W=el.clientWidth,h=H=el.clientHeight,[x,y]=api.cover();if(!w||!h)return;busy=api.clear();R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
   const home=()=>{if(C){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max((deep+90)*el.clientHeight/h,(wide+60)*el.clientHeight/Math.max(200,w-130))/.768,c=mid;return look==='map'?[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]:[new T.Vector3(c[0]+k*.05,k*.36*(w<600?1.3:1),c[1]+k*.52*(w<600?1.3:1)),new T.Vector3(c[0],0,c[1]+deep*.06)]}
     if(look==='map'){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max(850*el.clientHeight/h,620*el.clientHeight/w)/.768,c=V(610,850);return[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]}
     const w=el.clientWidth-api.cover()[0],k=Math.max(1,1.25/(w/el.clientHeight));return[new T.Vector3(...[V(660,1840)[0],215*k,V(660,1840)[1]+60*(k-1)]),new T.Vector3(V(566,860)[0],0,V(566,860)[1])]};
@@ -313,13 +313,13 @@ export function open3d(el,api){
   const flatM=(c,o)=>new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:o,side:T.DoubleSide,fog:false});
   function ribbon(P,w,m,y,ro){const q=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const n=Math.ceil(L/6);for(let j=0;j<n;j++){const s=mix(a,b,j/n),e=mix(a,b,(j+1)/n),o=[-(b[1]-a[1])/L*w/2,(b[0]-a[0])/L*w/2],h=height(...s)+y,k=height(...e)+y;q.push(s[0]+o[0],h,s[1]+o[1],e[0]-o[0],k,e[1]-o[1],s[0]-o[0],h,s[1]-o[1],s[0]+o[0],h,s[1]+o[1],e[0]+o[0],k,e[1]+o[1],e[0]-o[0],k,e[1]-o[1])}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q,3));const x=new T.Mesh(g,m);x.renderOrder=ro;live.add(x);for(const c of P){const d=new T.Mesh(new T.CircleGeometry(w/2,14),m);d.rotation.x=-Math.PI/2;d.position.set(c[0],height(...c)+y,c[1]);d.renderOrder=ro;live.add(d)}}
-  function pin(x,z,y,c){const g=new T.Group(),m=new T.MeshLambertMaterial({color:c,depthTest:false,transparent:true});const a=new T.Mesh(new T.SphereGeometry(4,24,16),m),b=new T.Mesh(new T.ConeGeometry(3.3,8,24),m);a.position.y=11;b.position.y=5;b.rotation.x=Math.PI;const d=new T.Mesh(new T.SphereGeometry(1.7,16,12),new T.MeshBasicMaterial({color:'#fff',depthTest:false,transparent:true}));d.position.set(0,11,3.4);d.renderOrder=22;a.renderOrder=b.renderOrder=21;g.add(a,b,d);g.position.set(x,y,z);live.add(g)}
+  function pin(x,z,y,c){const g=new T.Group(),m=new T.MeshLambertMaterial({color:c,depthTest:false,transparent:true});const a=new T.Mesh(new T.SphereGeometry(4,24,16),m),b=new T.Mesh(new T.ConeGeometry(3.3,8,24),m);a.position.y=11;b.position.y=5;b.rotation.x=Math.PI;const d=new T.Mesh(new T.SphereGeometry(1.7,16,12),new T.MeshBasicMaterial({color:'#17191c',depthTest:false,transparent:true}));d.position.set(0,11,3.4);d.renderOrder=22;a.renderOrder=b.renderOrder=21;g.add(a,b,d);g.position.set(x,y,z);live.add(g)}
   function refresh(fit){live.clear();me=null;for(const [m,o]of tint)m.material=o;tint=[];const s=api.state(),all=[];
-    if(s.to){const t=s.to.base||s.to;for(const m of picks)if(m.userData.place===t.n){tint.push([m,m.material]);const n=m.material.clone();n.emissive=new T.Color('#d9431a');n.emissiveIntensity=s.to.shapes?.length?.12:.3;m.material=n}
-      for(const q of s.to.shapes||[]){const nb=t.k==='nab',y=nb?(q.l?-3.6:-7.4):q.l*FL+.3,g=[q.q.map(a=>LL(...a))],o=flatM('#e0461c',.72);const w=new T.Mesh(walls(g,y,3.3),o),r=new T.Mesh(flat(g,y+3.3),flatM(look==='map'?'#d9431a':'#ff8b66',look==='map'?1:.8));w.renderOrder=15;r.renderOrder=16;live.add(w,r)}}
-    if(s.route){const P=s.route.map(a=>LL(...a));ribbon(P,6.4,flatM('#ffffff',.95),.5,10);ribbon(P,4,flatM('#d9431a',1),.55,11);all.push(...P)}
-    if(s.from&&!s.from.me){const c=LL(s.from.lat,s.from.lon);pin(c[0],c[1],0,'#232c6b');all.push(c)}
-    if(s.to){const c=s.to.at?LL(...s.to.at):LL(s.to.lat,s.to.lon);pin(c[0],c[1],s.to.shapes?.[0]&&s.to.base.k!=='nab'?s.to.shapes[0].l*FL+3:0,'#c5401d');all.push(c)}
+    if(s.to){const t=s.to.base||s.to;for(const m of picks)if(m.userData.place===t.n){tint.push([m,m.material]);const n=m.material.clone();n.emissive=new T.Color('#ffb400');n.emissiveIntensity=s.to.shapes?.length?.15:.42;if(look==='map')n.color=new T.Color('#ffc91f');m.material=n}
+      for(const q of s.to.shapes||[]){const nb=t.k==='nab',y=nb?(q.l?-3.6:-7.4):q.l*FL+.3,g=[q.q.map(a=>LL(...a))],o=flatM('#e6a800',.8);const w=new T.Mesh(walls(g,y,3.3),o),r=new T.Mesh(flat(g,y+3.3),flatM(look==='map'?'#ffc91f':'#ffd34d',look==='map'?1:.8));w.renderOrder=15;r.renderOrder=16;live.add(w,r)}}
+    if(s.route){const P=s.route.map(a=>LL(...a));ribbon(P,7,flatM('#17191c',1),.5,10);ribbon(P,4,flatM('#ffc91f',1),.55,11);all.push(...P)}
+    if(s.from&&!s.from.me){const c=LL(s.from.lat,s.from.lon);pin(c[0],c[1],0,'#ffffff');all.push(c)}
+    if(s.to){const c=s.to.at?LL(...s.to.at):LL(s.to.lat,s.to.lon);pin(c[0],c[1],s.to.shapes?.[0]&&s.to.base.k!=='nab'?s.to.shapes[0].l*FL+3:0,'#ffc91f');all.push(c)}
     if(s.fix){const c=LL(...s.fix);const m=new T.Mesh(new T.SphereGeometry(2.6,20,14),new T.MeshBasicMaterial({color:'#1672e8',depthTest:false,transparent:true})),h=new T.Mesh(new T.CircleGeometry(8,32),flatM('#1672e8',.28));h.rotation.x=-Math.PI/2;m.position.set(c[0],height(...c)+2,c[1]);h.position.set(c[0],height(...c)+.7,c[1]);m.renderOrder=24;h.renderOrder=12;live.add(m,h)}
     if(fit&&all.length){const b=new T.Box3().setFromPoints(all.map(c=>new T.Vector3(c[0],0,c[1]))),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()),[cx,cy]=api.cover(),w=el.clientWidth-cx-70,h=el.clientHeight-cy,k=Math.max(110,(z.x+50)/Math.min(1,w/h)*1.35*(el.clientHeight/h),(z.z+60)*1.2*(el.clientHeight/h));go(look==='map'?new T.Vector3(c.x,k*1.05,c.z+k*.32):new T.Vector3(c.x+k*.1,k*.72,c.z+k*.72),c)}
     wake()}
