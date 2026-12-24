@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['android/**', '.github/workflows/android-app.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +27,10 @@ jobs:
           cp $BT/lib/apksigner.jar out/
       - uses: actions/upload-artifact@v4
         with: {name: campus-compass-android, path: out, retention-days: 30}
+      - name: Save to the app-build branch
+        working-directory: out
+        run: |
+          git init -q -b app-build && git config user.name android-app && git config user.email android-app@users.noreply.github.com
+          printf '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add -A && git commit -qm "Unsigned app files from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" app-build
