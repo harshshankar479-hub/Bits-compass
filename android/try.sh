@@ -12,7 +12,8 @@ for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf8').read()):
 PY
 }
 # The final, compressed build, with a throwaway signature so the simulated phone accepts it
-java -jar $O/apksigner.jar sign --ks ~/.android/debug.keystore --ks-pass pass:android --out /tmp/try.apk $O/app.apk && adb install -r /tmp/try.apk
+keytool -genkeypair -keystore /tmp/try.jks -storepass android -keypass android -alias t -keyalg RSA -dname CN=try -validity 30
+java -jar $O/apksigner.jar sign --ks /tmp/try.jks --ks-pass pass:android --out /tmp/try.apk $O/app.apk && adb install -r /tmp/try.apk || exit 1
 adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 4
 { echo "Internet while testing:"; adb shell ping -c 1 -W 3 8.8.8.8 2>&1 | tail -2; adb shell dumpsys webviewupdate | grep -m1 "Current WebView"; } > $O/test.txt
 adb logcat -c
