@@ -8,3 +8,4 @@ ios/*.xcodeproj
 ios/App/Info.plist
 ios/dd
 ios/ds
+android/app/src/main/assets

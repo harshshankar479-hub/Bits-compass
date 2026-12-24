@@ -21,6 +21,7 @@
 /* The look comes from Indian wayfinding: yellow station boards with black lettering, and kilometre stones. */
 @font-face{font-family:"Anek Latin";src:url(fonts/anek-latin.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
 :root{color-scheme:light dark;--sign:#ffc91f;--paint:#17191c;--bg:light-dark(#fff,#1f2327);--ink:light-dark(#17191c,#f3f3ef);--mute:light-dark(#5b6067,#b0b5bb);--line:light-dark(#dfe1e3,#3a4046);--soft:light-dark(#f1f2f3,#2b3035);--tile:var(--sign);--deep:light-dark(#17191c,#ffc91f);--ondeep:light-dark(#fff,#17191c);--link:light-dark(#0b57a4,#9cc7ff);--hot:light-dark(#17191c,#ffc91f);--halo:light-dark(#fff,#1f2327);--lift:0 1px 2px #0003,0 8px 24px #0000002e}
+@supports not (color:light-dark(red,red)){:root{color-scheme:light;--sign:#ffc91f;--paint:#17191c;--bg:#fff;--ink:#17191c;--mute:#5b6067;--line:#dfe1e3;--soft:#f1f2f3;--tile:var(--sign);--deep:#17191c;--ondeep:#fff;--link:#0b57a4;--hot:#17191c;--halo:#fff;--lift:0 1px 2px #0003,0 8px 24px #0000002e}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Anek Latin",system-ui,sans-serif;overflow:hidden}
@@ -767,7 +768,7 @@ $('clist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.d
 $('creqb').onclick=()=>{$('rn').value=$('cq').value;pane(true)};$('rback').onclick=()=>pane(false);
 $('creq').onsubmit=e=>{e.preventDefault();const u=new URL(REQUESTS);u.searchParams.set('title','Add a campus: '+$('rn').value.trim());u.searchParams.set('body',`Institution: ${$('rn').value.trim()}\nCity and state: ${$('rc').value.trim()}\n\n${$('rm').value.trim()}`);window.open(u.href,'_blank','noopener');$('camp').close();e.target.reset()};
 
-if('serviceWorker' in navigator&&location.protocol==='https:'){const fresh=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.nativeApp){const fresh=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
   // The first visit loads before the offline copy is ready, so ask for the same files once more to save them.
   if(fresh)navigator.serviceWorker.ready.then(()=>setTimeout(()=>{for(const u of new Set(performance.getEntriesByType('resource').map(e=>e.name)))if(u.startsWith(new URL('.',location.href).href)||/leaflet\/|three@/.test(u))fetch(u).catch(()=>{})},7000))}
 if(window.nativeApp){$('toedit').remove();$('share').textContent='Share route'}

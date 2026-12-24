@@ -1,0 +1,26 @@
+#!/bin/bash
+# Tries the app on a simulated phone, with the internet switched off.
+P=io.github.harshshankar479hub.campuscompass; O=out; L='https://bits-compass.vercel.app/'
+shot(){ sleep "$2"; adb exec-out screencap -p > $O/$1.png; }
+open(){ adb shell "am start -n $P/.MainActivity -a android.intent.action.VIEW -d '$1'" >/dev/null; }
+tapon(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml; python3 - "$1" <<'PY' | xargs -r adb shell input tap
+import re,sys
+for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf8').read()):
+    if re.search(r'(text|content-desc)="[^"]*'+re.escape(sys.argv[1]),n):
+        a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())
+        if c>a and d>b: print((a+c)//2,(b+d)//2);break
+PY
+}
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; sleep 4
+{ echo "Internet while testing:"; adb shell ping -c 1 -W 3 8.8.8.8 2>&1 | tail -2; adb shell dumpsys webviewupdate | grep -m1 "Current WebView"; } > $O/test.txt
+adb logcat -c
+adb shell am start -n $P/.MainActivity >/dev/null; shot 1-first-open-offline 45
+open "$L?campus=iit-delhi"; shot 2-iit-delhi-offline 30
+open "$L?campus=bits-goa&from=ah-4&to=library&view=3d"; shot 3-route-3d-offline 40
+tapon "Share route"; shot 4-share 4; adb shell input keyevent BACK; sleep 1
+adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
+adb shell settings put secure location_mode 3; adb emu geo fix 75.5871 28.3633
+open "$L?to=bits-library"; sleep 20; for i in 1 2 3 4; do adb emu geo fix 75.5871$i 28.3633; sleep 2; done; tapon "Start walking"; for i in 5 6 7 8; do adb emu geo fix 75.587$i 28.3633; sleep 2; done; shot 5-walking-offline 6
+adb shell input keyevent BACK; shot 6-after-back 4
+adb logcat -d | grep -E "AndroidRuntime|chromium.*(Uncaught|Error)" | tail -30 >> $O/test.txt
