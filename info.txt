@@ -1,0 +1,6 @@
+Xcode 26.3
+Build version 17C529
+  "CFBundleIdentifier" => "io.github.harshshankar479hub.campuscompass"
+  "CFBundleShortVersionString" => "1.0.0"
+  "DTSDKName" => "iphoneos26.2"
+  "MinimumOSVersion" => "16.4"
