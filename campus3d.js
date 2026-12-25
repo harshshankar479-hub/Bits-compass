@@ -66,14 +66,16 @@ function pixelPaint(R){
   const lab=c=>{const [a,b,d]=rgb(c).map(lin),l=Math.cbrt(.4122*a+.5363*b+.0515*d),m=Math.cbrt(.2119*a+.6807*b+.1074*d),z=Math.cbrt(.0883*a+.2817*b+.63*d);return new T.Vector3(.2105*l+.7936*m-.0041*z,1.978*l-2.4286*m+.4506*z,.0259*l+.7828*m-.8087*z)};
   const sets=Object.fromEntries(Object.entries(PAL).map(([k,v])=>[k,[v.split(' ').map(lab),v.split(' ').map(c=>new T.Vector3(...rgb(c)))]])),N=sets.day[0].length;
   const near={minFilter:T.NearestFilter,magFilter:T.NearestFilter},A=new T.WebGLRenderTarget(4,4,{...near,type:T.HalfFloatType}),B=new T.WebGLRenderTarget(4,4,near),P=new T.WebGLRenderTarget(4,4,near);A.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
-  const eye=new T.OrthographicCamera(-1,1,1,-1,-4000,6000),facing=new T.MeshNormalMaterial(),vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const eye=new T.OrthographicCamera(-1,1,1,-1,-4000,6000),facing=new T.MeshNormalMaterial(),vs='void main(){gl_Position=vec4(position.xy,0.,1.);}';
   const post=new T.ShaderMaterial({depthTest:false,vertexShader:vs,uniforms:{c:{value:A.texture},d:{value:A.depthTexture},n:{value:B.texture},s:{value:new T.Vector2()},up:{value:new T.Vector3()},edge:{value:7},eve:{value:0},pl:{value:sets.day[0]},pr:{value:sets.day[1]}},fragmentShader:`
-varying vec2 u;uniform sampler2D c,d,n;uniform vec2 s;uniform vec3 up,pl[${N}],pr[${N}];uniform float edge,eve;
-float D(vec2 o){return texture2D(d,u+o/s).x*10000.;}
-vec3 F(vec2 o){return texture2D(n,u+o/s).xyz*2.-1.;}
+precision highp sampler2D;uniform sampler2D c,d,n;uniform vec2 s;uniform vec3 up,pl[${N}],pr[${N}];uniform float edge,eve;
+// Read exact squares rather than interpolated positions, which some phones round off
+ivec2 at(vec2 o){return clamp(ivec2(gl_FragCoord.xy+o),ivec2(0),ivec2(s)-1);}
+float D(vec2 o){return texelFetch(d,at(o),0).x*10000.;}
+vec3 F(vec2 o){return texelFetch(n,at(o),0).xyz*2.-1.;}
 vec3 L(vec3 a){vec3 q=pow(max(vec3(dot(a,vec3(.4122,.5363,.0515)),dot(a,vec3(.2119,.6807,.1074)),dot(a,vec3(.0883,.2817,.63))),0.),vec3(1./3.));return vec3(dot(q,vec3(.2105,.7936,-.0041)),dot(q,vec3(1.978,-2.4286,.4506)),dot(q,vec3(.0259,.7828,-.8087)));}
 float grid(vec2 p){p=mod(p,4.);vec2 a=mod(p,2.),b=floor(p/2.);float m=a.x==a.y?(a.x<.5?0.:1.):(a.x>.5?2.:3.),k=b.x==b.y?(b.x<.5?0.:1.):(b.x>.5?2.:3.);return(m*4.+k)/16.-.47;}
-void main(){vec3 a=texture2D(c,u).rgb;
+void main(){vec3 a=texelFetch(c,at(vec2(0)),0).rgb;
   // The route and your position keep their own colours, day and evening
   if(distance(a,vec3(1.,.584,.0137))<.03){gl_FragColor=vec4(1.,.788,.122,1.);return;}
   if(distance(a,vec3(.0086,.0097,.0116))<.0012){gl_FragColor=vec4(.09,.098,.11,1.);return;}
@@ -87,7 +89,7 @@ void main(){vec3 a=texture2D(c,u).rgb;
   q.x+=grid(gl_FragCoord.xy)*.035;float m=9.;vec3 o=vec3(0);
   for(int i=0;i<${N};i++){vec3 t=(q-pl[i])*vec3(1.,1.7,1.7);float k=dot(t,t);if(k<m){m=k;o=pr[i];}}
   gl_FragColor=vec4(o,1.);}`});
-  const last=new T.ShaderMaterial({depthTest:false,vertexShader:vs,uniforms:{c:{value:P.texture},s:{value:post.uniforms.s.value},k:{value:3}},fragmentShader:'varying vec2 u;uniform sampler2D c;uniform vec2 s;uniform float k;void main(){gl_FragColor=vec4(texture2D(c,(floor(gl_FragCoord.xy/k)+.5)/s).rgb,1.);}'});
+  const last=new T.ShaderMaterial({depthTest:false,vertexShader:vs,uniforms:{c:{value:P.texture},s:{value:post.uniforms.s.value},k:{value:3}},fragmentShader:'precision highp sampler2D;uniform sampler2D c;uniform vec2 s;uniform float k;void main(){gl_FragColor=vec4(texelFetch(c,min(ivec2(gl_FragCoord.xy/k),ivec2(s)-1),0).rgb,1.);}'});
   const sheet=m=>{const q=new T.Mesh(new T.PlaneGeometry(2,2),m),g=new T.Scene();q.frustumCulled=false;g.add(q);return g},S1=sheet(post),S2=sheet(last),x=new T.Vector3(),y=new T.Vector3();
   const box={w:1,h:1};
   return{eye,box,evening(e){[post.uniforms.pl.value,post.uniforms.pr.value]=sets[e?'eve':'day'];post.uniforms.eve.value=e?1:0},
@@ -401,5 +403,5 @@ export function open3d(el,api){
   const spin=a=>{const v=cam.position.clone().sub(ctl.target).applyAxisAngle(new T.Vector3(0,1,0),a);go(ctl.target.clone().add(v),ctl.target.clone())};
   // Keeps your position in view while you walk
   const follow=f=>{const [x,z]=LL(...f);if(look==='pixel')go(...corner(x,z,170));else go(look==='map'?new T.Vector3(x,175,z+52):new T.Vector3(x+12,110,z+110),new T.Vector3(x,0,z))};
-  return{setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
+  return{setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[pix&&[pix.box.w,R.domElement.width,R.getContext().drawingBufferWidth,R.capabilities.precision,R.getPixelRatio()],res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
 }
