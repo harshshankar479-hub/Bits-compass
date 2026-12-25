@@ -27,4 +27,6 @@ adb shell settings put secure location_mode 3; adb emu geo fix 75.5871 28.3633
 open "$L?to=bits-library"; sleep 20; tapon "Speak directions"; sleep 1; for i in 1 2 3 4; do adb emu geo fix 75.5871$i 28.3633; sleep 2; done; tapon "Start walking"; for i in 5 6 7 8; do adb emu geo fix 75.587$i 28.3633; sleep 2; done; shot 5-walking-offline 6
 adb shell input keyevent BACK; shot 6-after-back 4
 tapon "Street"; shot 7-street-offline 6
+open "$L?campus=bits-goa&view=pixel"; shot 8-pixel-offline 40
+tapon "Evening"; tapon "Day"; shot 9-pixel-other-light 10
 adb logcat -d | grep -E "FATAL|campuscompass.*(Exception|crash)|CONSOLE.*(Uncaught|Error)|Connected successfully to TTS" | tail -30 >> $O/test.txt

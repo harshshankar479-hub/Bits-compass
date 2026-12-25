@@ -157,6 +157,8 @@ footer a,.link{color:var(--link)}
 #three canvas{display:block;touch-action:none;width:100%;height:100%}
 body:has(#three:not([hidden])) #map{visibility:hidden}
 #three.maplook{background:#1a232d}
+#sky{display:none;position:absolute;right:76px;bottom:30px;z-index:3;align-items:center;gap:8px;border:0;border-radius:10px;box-shadow:var(--lift);padding:6px 16px 6px 12px}#sky svg{width:22px;height:22px}.pixlook #sky{display:flex}
+.pixlook .l3 button{border-radius:0;background:#fffbe9;font-weight:700;box-shadow:0 0 0 2px #17191c,0 4px 0 2px #17191c40}.pixlook .l3 .on{background:var(--sign)}
 .maplook .l3{display:none}.pins{display:none}.maplook .pins{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 .pins button{position:absolute;left:0;top:0;width:0;height:0;min-height:0;padding:0;border:0;background:none;visibility:hidden}
 .pins i{position:absolute;left:-13px;top:-32px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;color:var(--c);display:grid;place-items:center;box-shadow:0 2px 6px #0007;pointer-events:auto}
@@ -208,7 +210,7 @@ section{padding:16px}#list{padding:0 12px 12px}#chips{padding:14px 12px 4px}#msg
 #result{padding-top:12px}#stone{min-height:172px;border-radius:62px 62px 0 0}#cap{min-height:74px;padding:18px 12px 6px;font-size:16px;border-radius:62px 62px 0 0}#mins{font-size:56px;padding-top:12px}#mins i{font-size:20px}#dist{font-size:16px;padding-bottom:6px}
 .acts{gap:6px;padding-bottom:8px}#start{min-height:52px;font-size:17px;padding:6px 8px}
 #go{padding-top:4px}#dial{width:150px;height:150px;margin-bottom:10px}#go strong{font-size:24px}
-#views{top:calc(12px + env(safe-area-inset-top));right:12px;left:12px}#views button{flex:1;padding:4px 6px}
+#views{top:calc(12px + env(safe-area-inset-top));right:12px;left:12px}#views button{flex:1;padding:4px 6px}#sky{left:12px;right:auto;bottom:auto;top:calc(74px + env(safe-area-inset-top))}
 .c3{top:calc(74px + env(safe-area-inset-top));right:12px;bottom:auto}
 .leaflet-top.leaflet-right{top:calc(64px + env(safe-area-inset-top));right:2px}#load3{left:50%}
 .edit .leaflet-top.leaflet-right,.flat .leaflet-top.leaflet-right{top:env(safe-area-inset-top)}
@@ -287,8 +289,8 @@ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
   <div class="foot" id="cfoot"><button id="creqb" style="width:100%">Request a campus that isn't listed</button></div>
 </dialog>
 <div id="map"></div>
-<div id="views" role="group" aria-label="Map view"><button data-v="map" aria-pressed="false">Campus</button><button data-v="real" aria-pressed="false">3D</button><button data-v="street" aria-pressed="true">Street</button></div>
-<div id="three" hidden><div class="c3"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">&minus;</button><button data-z="turn" aria-label="Turn the view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg></button><button data-z="home" aria-label="See the whole campus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button></div><p id="load3" role="status">Building the 3D campus</p></div>
+<div id="views" role="group" aria-label="Map view"><button data-v="map" aria-pressed="false">Campus</button><button data-v="real" aria-pressed="false">3D</button><button data-v="pixel" aria-pressed="false">Pixel</button><button data-v="street" aria-pressed="true">Street</button></div>
+<div id="three" hidden><div class="c3"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">&minus;</button><button data-z="turn" aria-label="Turn the view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/></svg></button><button data-z="home" aria-label="See the whole campus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button></div><button id="sky" type="button"></button><p id="load3" role="status">Building the 3D campus</p></div>
 <script>
 {
 // Snapshot of this page before anything changes it, used by "Download index.html".
@@ -442,14 +444,18 @@ const showing=()=>{const v=on3?look:'street';for(const b of $('views').children)
 // look: 'map' is the campus from above (what people see first), 'real' is the realistic 3D view.
 // The street map stays underneath for floor plans, editing, and devices without 3D.
 let v3=null,on3=false,busy3=false,look='map',back3=null;
-function setLook3(l){look=l;$('three').classList.toggle('maplook',l==='map');v3?.setLook(l);showing()}
+// The pixel view is in daylight or evening light by the clock, until someone picks one themselves
+let sky=null;const evening=()=>{const h=new Date().getHours();return sky??(h>=18||h<6)};
+function setSky(){const e=evening();$('sky').innerHTML=svg(e?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5':'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z')+(e?'Day':'Evening');$('sky').setAttribute('aria-label',e?'Show the campus by day':'Show the campus in the evening');v3?.setSky(e)}
+$('sky').onclick=()=>{sky=!evening();setSky()};setInterval(()=>{if(on3&&look==='pixel'&&sky===null)setSky()},60000);
+function setLook3(l){look=l;$('three').classList.toggle('maplook',l==='map');$('three').classList.toggle('pixlook',l==='pixel');if(l==='pixel')setSky();v3?.setLook(l);showing()}
 const can3=()=>PIL||CAMP.b>=15;let outl=null;
 async function show3(on,l=look,auto=false){if(!can3())return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();showing();return}
   $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await Promise.race([import('./campus3d.js?v=8f5d6edd9f'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,clear:()=>[$('views'),document.querySelector('.c3')].map(e=>{const b=e.getBoundingClientRect();return[b.left-4,b.top-4,b.right+4,b.bottom+4]}),pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
-      icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});v3.setLook(look)}
+    try{const m=await Promise.race([import('./campus3d.js?v=08600a4c14'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,clear:()=>[$('views'),document.querySelector('.c3'),$('sky')].map(e=>{const b=e.getBoundingClientRect();return[b.left-4,b.top-4,b.right+4,b.bottom+4]}),pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+      icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});setLook3(look)}
     catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();showing();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The Street view has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
   if(!on3)return;v3.show(true);v3.refresh(!!(from||to))}
@@ -578,7 +584,7 @@ function draw(fit){
 $('swap').onclick=()=>{[from,to]=[to&&!to.me?to:null,from&&!from.me?from:null];stopWalk();update(true)};
 $('clear').onclick=()=>{from=to=null;stopWalk();update()};
 $('nostairs').onchange=()=>update(true);
-$('share').onclick=async()=>{const u=new URL(window.nativeApp?'https://bits-compass.vercel.app/':location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(can3()&&(!on3||look==='real'))u.searchParams.set('view',on3?'3d':'2d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
+$('share').onclick=async()=>{const u=new URL(window.nativeApp?'https://bits-compass.vercel.app/':location.href);u.hash='';u.search='';if(!PIL)u.searchParams.set('campus',CAMP.id);if(can3()&&(!on3||look!=='map'))u.searchParams.set('view',!on3?'2d':look==='pixel'?'pixel':'3d');for(const [k,p] of [['from',from],['to',to]])if(!p.me){u.searchParams.set(k,slug(base(p).n));if(p.x)u.searchParams.set(k+'room',p.room)}
   if(window.nativeApp){nativeApp.share(u.href);return}
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='Link copied'}catch{say(u.href)}setTimeout(()=>$('share').textContent='Copy link',2000)};
 /* Places shown in the college's own 360 degree tour: [menu, item]. Its views have no links of their own, so we say what to choose. */
@@ -752,7 +758,7 @@ let sure=0;$('reset').onclick=()=>{if(!sure){sure=setTimeout(()=>{sure=0;$('rese
 function mode(){editing=location.hash==='#edit';if(editing){back3=on3?look:null;if(on3)show3(false)}$('edit').hidden=!editing;$('views').hidden=editing||!can3();document.body.classList.toggle('edit',editing);$('find').hidden=editing;hand.clearLayers();stopWalk();
   from=to=null;map.getContainer().style.cursor='';if(editing)setTool('select');refresh();
   if(!editing&&first){const q=new URLSearchParams(location.search),g=k=>{const p=D.places.find(p=>slug(p.n)===q.get(k));return p?(q.get(k+'room')&&findRoom(p,q.get(k+'room')))||p:null};from=g('from');to=g('to');if(to&&!from)from=ME}
-  const v=new URLSearchParams(location.search).get('view'),l=editing?null:first?(v==='2d'?null:v==='3d'?'real':'map'):back3;first=false;update(true);if(l)show3(true,l,true)}
+  const v=new URLSearchParams(location.search).get('view'),l=editing?null:first?(v==='2d'?null:v==='3d'?'real':v==='pixel'?'pixel':'map'):back3;first=false;update(true);if(l)show3(true,l,true)}
 /* ---------- campus picker ---------- */
 let grp='';
 async function drawCamps(){const L=(await campuses())?.filter(c=>!(c.places<3)),q=$('cq').value.trim().toLowerCase(),box=$('clist');
