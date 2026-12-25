@@ -104,7 +104,7 @@ void main(){vec3 a=texelFetch(c,at(vec2(0)),0).rgb;
       R.setRenderTarget(A);R.render(scene,eye);
       const bg=scene.background;live.visible=false;scene.background=null;scene.overrideMaterial=facing;R.setRenderTarget(B);R.setClearColor('#8080ff',1);R.render(scene,eye);scene.overrideMaterial=null;scene.background=bg;live.visible=true;
       R.setRenderTarget(P);R.render(S1,eye);R.setRenderTarget(null);R.render(S2,eye);
- if(!window.dbg&&performance.now()>25000){window.dbg=1;const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');console.log('DBG '+[g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER),dpr,devicePixelRatio,k,w,h,cw,ch,g.drawingBufferWidth,g.drawingBufferHeight,A.width,P.width,W,H].join(' | '));
+ window.dbg=(window.dbg||0)+1;if(window.dbg===3){const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');console.log('DBG '+[g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER),dpr,devicePixelRatio,k,w,h,cw,ch,g.drawingBufferWidth,g.drawingBufferHeight,A.width,P.width,W,H].join(' | '));
   const X=60,Y=Math.round(h*.72);for(const[n,t,C]of[['A',A,Uint16Array],['B',B,Uint8Array],['P',P,Uint8Array]]){const d=new C(24*6*4);R.readRenderTargetPixels(t,X,Y,24,6,d);for(let r=0;r<6;r++)console.log('DBG '+n+r+' '+[...Array(24)].map((_,i)=>d[(r*24+i)*4].toString(16)).join(' '))}}}}}
 
 /* ---------- building blocks ---------- */
