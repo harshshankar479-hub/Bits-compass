@@ -80,7 +80,7 @@ void main(){vec3 a=texture2D(c,u).rgb;
   if(distance(a,vec3(.008,.168,.807))<.03){gl_FragColor=vec4(.086,.447,.91,1.);return;}
   float d0=D(vec2(0)),far=0.,turn=0.,glow=0.;vec3 n0=F(vec2(0));vec2 e[4];e[0]=vec2(1,0);e[1]=vec2(-1,0);e[2]=vec2(0,1);e[3]=vec2(0,-1);
   for(int i=0;i<4;i++){float k=D(e[i])-d0;far=max(far,k);turn=max(turn,(1.-dot(n0,F(e[i])))*step(abs(k),edge));}
-  if(eve>.5){float k=clamp((a.g-max(a.r,a.b))/max(a.g,.02),0.,1.);glow=smoothstep(.42,.75,k)*step(abs(dot(n0,up)),.3);float g=dot(a,vec3(.3,.5,.2));a=mix(vec3(g),a,.8)*mix(vec3(.42,.42,.98),vec3(1.,.72,.78),smoothstep(.06,.55,g))+vec3(.006,.005,.03);}
+  if(eve>.5){float k=clamp((a.g-max(a.r,a.b))/max(a.g,.02),0.,1.);glow=smoothstep(.28,.6,k)*step(abs(dot(n0,up)),.3);float g=dot(a,vec3(.3,.5,.2));a=mix(vec3(g),a,.8)*mix(vec3(.42,.42,.98),vec3(1.,.72,.78),smoothstep(.06,.55,g))+vec3(.006,.005,.03);}
   a=max(mix(vec3(dot(a,vec3(.3,.59,.11))),a,1.35),0.);vec3 q=L(a);
   if(far>edge)q.x*=.62;else if(turn>.35&&n0.y>.2)q.x=min(1.,q.x*1.1+.02);
   if(glow>.5)q=L(vec3(1.,.74,.22));
@@ -354,7 +354,7 @@ export function open3d(el,api){
       const no=under(r)||r[2]>w-4||r[0]<cx+4||!q.key&&(kept.some(hit)||seen.some(o=>o!==q&&hit([o.x-13,o.y-32,o.x+13,o.y])));if(q.tv!==!no){q.tv=!no;q.t.style.visibility=no?'hidden':'inherit'}if(!no)kept.push(r)}}
   function placeNames(){const w=W,h=H,[cx,cy]=api.cover(),kept=[],d=api.dest();for(const q of names)q.far=q.c.distanceTo(cam.position);
     for(const q of [...names].sort((a,b)=>(b.n===d)-(a.n===d)||b.big-a.big||a.far-b.far)){spot(q);const {x,y,far}=q,m=q.w/2+4;
-      const r=[x-m,y-30,x+m,y];const no=q.off||r[0]<cx+6||r[2]>w-6||under(r)||y<34||y>h-cy-6||(!q.big&&far>420)||look!=='pixel'&&far>(C?Math.max(1050,Math.max(wide,deep)*1.6):1050)||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
+      const r=[x-m,y-30,x+m,y];const no=q.off||r[0]<cx+6||r[2]>w-6||under(r)||y<34||y>h-cy-6||(!q.big&&far>(look==='pixel'&&C?1000:420))||look!=='pixel'&&far>(C?Math.max(1050,Math.max(wide,deep)*1.6):1050)||kept.some(k=>r[0]<k[2]&&r[2]>k[0]&&r[1]<k[3]&&r[3]>k[1]);
       see(q,!no);cls(q,'on',q.n===d);if(!no){kept.push(r);px(q,x,y)}}}
   function place(now){const t=performance.now();if(now||t-placed>140){placed=t;look==='map'?placePins():placeNames()}else for(const q of look==='map'?pins:names)if(q.v){spot(q);px(q,q.x,q.y)}}
   /* If the device can't keep up, the picture is drawn a little softer while it moves and sharp again when it stops. */
@@ -373,7 +373,8 @@ export function open3d(el,api){
   function size(){const w=W=el.clientWidth,h=H=el.clientHeight,[x,y]=api.cover();if(!w||!h)return;busy=api.clear();R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
   // The pixel look is seen from one corner, like a city-building game: 45 degrees round and 32 degrees up
   const corner=(x,z,d)=>[new T.Vector3(x+d*.6,d*.53,z+d*.6),new T.Vector3(x,0,z)],fitCorner=(x,z)=>{const [cx,cy]=api.cover(),s=(x+z)*.707;return Math.max((s+40)/(.768*(W-cx-20)/H),(s*.53+50)/(.768*(H-cy-60)/H))};
-  const home=()=>{if(look==='pixel'){if(C){const s=Math.min(1,900/(wide+deep));return corner(mid[0],mid[1],fitCorner(wide*s,deep*s))}const c=V(609,1000),n=W<700;return corner(c[0]+(n?0:20),c[1]-(n?110:20),n?fitCorner(190,190):fitCorner(300,400))}if(C){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max((deep+90)*el.clientHeight/h,(wide+60)*el.clientHeight/Math.max(200,w-130))/.768,c=mid;return look==='map'?[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]:[new T.Vector3(c[0]+k*.05,k*.36*(w<600?1.3:1),c[1]+k*.52*(w<600?1.3:1)),new T.Vector3(c[0],0,c[1]+deep*.06)]}
+  const home=()=>{if(look==='pixel'){if(C){// open among the main buildings, near enough to read them, rather than on the whole outline
+      const at=names.filter(q=>q.big).length>4?names.filter(q=>q.big):names,mid1=k=>at.map(q=>q.c[k]).sort((a,b)=>a-b)[at.length>>1]??mid[k==='x'?0:1];return corner(mid1('x'),mid1('z'),Math.min(W<700?800:950,fitCorner(wide,deep)))}const c=V(609,1000),n=W<700;return corner(c[0]+(n?0:20),c[1]-(n?110:20),n?fitCorner(190,190):fitCorner(300,400))}if(C){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max((deep+90)*el.clientHeight/h,(wide+60)*el.clientHeight/Math.max(200,w-130))/.768,c=mid;return look==='map'?[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]:[new T.Vector3(c[0]+k*.05,k*.36*(w<600?1.3:1),c[1]+k*.52*(w<600?1.3:1)),new T.Vector3(c[0],0,c[1]+deep*.06)]}
     if(look==='map'){const w=el.clientWidth-api.cover()[0],h=el.clientHeight-api.cover()[1],k=Math.max(850*el.clientHeight/h,620*el.clientHeight/w)/.768,c=V(610,850);return[new T.Vector3(c[0],k*.96,c[1]+k*.28),new T.Vector3(c[0],0,c[1])]}
     const w=el.clientWidth-api.cover()[0],k=Math.max(1,1.25/(w/el.clientHeight));return[new T.Vector3(...[V(660,1840)[0],215*k,V(660,1840)[1]+60*(k-1)]),new T.Vector3(V(566,860)[0],0,V(566,860)[1])]};
   /* route, destination and your position */
