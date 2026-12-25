@@ -74,21 +74,21 @@ ivec2 at(vec2 o){return clamp(ivec2(gl_FragCoord.xy+o),ivec2(0),ivec2(s)-1);}
 float D(vec2 o){return texelFetch(d,at(o),0).x*10000.;}
 vec3 F(vec2 o){return texelFetch(n,at(o),0).xyz*2.-1.;}
 vec3 L(vec3 a){vec3 q=pow(max(vec3(dot(a,vec3(.4122,.5363,.0515)),dot(a,vec3(.2119,.6807,.1074)),dot(a,vec3(.0883,.2817,.63))),0.),vec3(1./3.));return vec3(dot(q,vec3(.2105,.7936,-.0041)),dot(q,vec3(1.978,-2.4286,.4506)),dot(q,vec3(.0259,.7828,-.8087)));}
-float grid(vec2 p){p=mod(p,4.);vec2 a=mod(p,2.),b=floor(p/2.);float m=a.x==a.y?(a.x<.5?0.:1.):(a.x>.5?2.:3.),k=b.x==b.y?(b.x<.5?0.:1.):(b.x>.5?2.:3.);return(m*4.+k)/16.-.47;}
+float grid(vec2 p){p=mod(p,4.);vec2 a=mod(p,2.),b=floor(p/2.);float m=a.x*a.y+abs(a.x-a.y)*(3.-a.x),k=b.x*b.y+abs(b.x-b.y)*(3.-b.x);return(m*4.+k)/16.-.47;}
+// No branches below: some phones give one answer to four neighbouring squares when they differ
 void main(){vec3 a=texelFetch(c,at(vec2(0)),0).rgb;
   // The route and your position keep their own colours, day and evening
-  if(distance(a,vec3(1.,.584,.0137))<.03){gl_FragColor=vec4(1.,.788,.122,1.);return;}
-  if(distance(a,vec3(.0086,.0097,.0116))<.0012){gl_FragColor=vec4(.09,.098,.11,1.);return;}
-  if(distance(a,vec3(.008,.168,.807))<.03){gl_FragColor=vec4(.086,.447,.91,1.);return;}
+  float line=step(distance(a,vec3(1.,.584,.0137)),.03),ink=step(distance(a,vec3(.0086,.0097,.0116)),.0012),me=step(distance(a,vec3(.008,.168,.807)),.03);
   float d0=D(vec2(0)),far=0.,turn=0.,glow=0.;vec3 n0=F(vec2(0));vec2 e[4];e[0]=vec2(1,0);e[1]=vec2(-1,0);e[2]=vec2(0,1);e[3]=vec2(0,-1);
   for(int i=0;i<4;i++){float k=D(e[i])-d0;far=max(far,k);turn=max(turn,(1.-dot(n0,F(e[i])))*step(abs(k),edge));}
-  if(eve>.5){float k=clamp((a.g-max(a.r,a.b))/max(a.g,.02),0.,1.);glow=smoothstep(.28,.6,k)*step(abs(dot(n0,up)),.3);float g=dot(a,vec3(.3,.5,.2));a=mix(vec3(g),a,.8)*mix(vec3(.42,.42,.98),vec3(1.,.72,.78),smoothstep(.06,.55,g))+vec3(.006,.005,.03);}
+  float lamp=clamp((a.g-max(a.r,a.b))/max(a.g,.02),0.,1.),g=dot(a,vec3(.3,.5,.2));glow=eve*smoothstep(.28,.6,lamp)*step(abs(dot(n0,up)),.3);
+  a=mix(a,mix(vec3(g),a,.8)*mix(vec3(.42,.42,.98),vec3(1.,.72,.78),smoothstep(.06,.55,g))+vec3(.006,.005,.03),eve);
   a=max(mix(vec3(dot(a,vec3(.3,.59,.11))),a,1.35),0.);vec3 q=L(a);
-  if(far>edge)q.x*=.62;else if(turn>.35&&n0.y>.2)q.x=min(1.,q.x*1.1+.02);
-  if(glow>.5)q=L(vec3(1.,.74,.22));
+  float rim=step(edge,far);q.x=mix(q.x,min(1.,q.x*1.1+.02),(1.-rim)*step(.35,turn)*step(.2,n0.y));q.x*=mix(1.,.62,rim);
+  q=mix(q,L(vec3(1.,.74,.22)),step(.5,glow));
   q.x+=grid(gl_FragCoord.xy)*.035;float m=9.;vec3 o=vec3(0);
-  for(int i=0;i<${N};i++){vec3 t=(q-pl[i])*vec3(1.,1.7,1.7);float k=dot(t,t);if(k<m){m=k;o=pr[i];}}
-  gl_FragColor=vec4(o,1.);}`});
+  for(int i=0;i<${N};i++){vec3 t=(q-pl[i])*vec3(1.,1.7,1.7);float k=dot(t,t),b=step(k,m-1e-7);m=min(m,k);o=mix(o,pr[i],b);}
+  o=mix(o,vec3(1.,.788,.122),line);o=mix(o,vec3(.09,.098,.11),ink);o=mix(o,vec3(.086,.447,.91),me);gl_FragColor=vec4(o,1.);}`});
   const last=new T.ShaderMaterial({depthTest:false,vertexShader:vs,uniforms:{c:{value:P.texture},s:{value:post.uniforms.s.value},k:{value:3}},fragmentShader:'precision highp sampler2D;uniform sampler2D c;uniform vec2 s;uniform float k;void main(){gl_FragColor=vec4(texelFetch(c,min(ivec2(gl_FragCoord.xy/k),ivec2(s)-1),0).rgb,1.);}'});
   const sheet=m=>{const q=new T.Mesh(new T.PlaneGeometry(2,2),m),g=new T.Scene();q.frustumCulled=false;g.add(q);return g},S1=sheet(post),S2=sheet(last),x=new T.Vector3(),y=new T.Vector3();
   const box={w:1,h:1};
@@ -403,5 +403,5 @@ export function open3d(el,api){
   const spin=a=>{const v=cam.position.clone().sub(ctl.target).applyAxisAngle(new T.Vector3(0,1,0),a);go(ctl.target.clone().add(v),ctl.target.clone())};
   // Keeps your position in view while you walk
   const follow=f=>{const [x,z]=LL(...f);if(look==='pixel')go(...corner(x,z,170));else go(look==='map'?new T.Vector3(x,175,z+52):new T.Vector3(x+12,110,z+110),new T.Vector3(x,0,z))};
-  return{setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[pix&&[pix.box.w,R.domElement.width,R.getContext().drawingBufferWidth,R.capabilities.precision,R.getPixelRatio()],res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
+  return{setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
 }
