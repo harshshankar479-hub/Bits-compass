@@ -2,6 +2,8 @@ name: Build iPhone app
 # Builds the app, tries it on a simulated iPhone, and makes an unsigned .ipa. Signing needs the owner's Apple account and never happens here.
 on:
   workflow_dispatch:
+    inputs:
+      mac: {description: Which kind of Mac to use, default: macos-26}
   push:
     branches: [main]
     paths: ['ios/**', '.github/workflows/ios-app.yml']
@@ -9,7 +11,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
