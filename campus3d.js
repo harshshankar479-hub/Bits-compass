@@ -367,8 +367,8 @@ export function open3d(el,api){
     if(mid>23&&res>low){was=mid;res=Math.max(low,res*.78);skip=2}}
   const settle=()=>{rest=0;if(!on)return;setRes(sharp);draw();place(true)};
   const draw=()=>look==='pixel'?pix.draw(cam,ctl.target,live,W,H,api.cover()):R.render(scene,cam);
-  let fly=null;
-  function loop(t){raf=0;if(!on)return;if(fly){const k=still?1:Math.min(1,(t-fly.t0)/1100),e=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.a,fly.b,e);ctl.target.lerpVectors(fly.c,fly.d,e);if(k===1)fly=null;dirty=true}
+  let fly=null,arriving=null;
+  function loop(t){raf=0;if(!on||arriving)return;if(fly){const k=still?1:Math.min(1,(t-fly.t0)/1100),e=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.a,fly.b,e);ctl.target.lerpVectors(fly.c,fly.d,e);if(k===1)fly=null;dirty=true}
     const m=ctl.update();if(C){const d=cam.position.distanceTo(ctl.target);haze.near=Math.max(520,d*1.35);haze.far=Math.max(1900,d*4.5)}if(dirty||m){dirty=false;const go=m||!!fly;if(go&&look!=='pixel'){pace(t);setRes(res)}draw();place(!go);clearTimeout(rest);rest=setTimeout(settle,170);raf=requestAnimationFrame(loop)}else if(fly)raf=requestAnimationFrame(loop)}
   ctl.addEventListener('change',wake);ctl.addEventListener('start',()=>{fly=null});
   const go=(b,d)=>{fly={a:cam.position.clone(),b,c:ctl.target.clone(),d,t0:performance.now()};wake()};
@@ -403,5 +403,20 @@ export function open3d(el,api){
   const spin=a=>{const v=cam.position.clone().sub(ctl.target).applyAxisAngle(new T.Vector3(0,1,0),a);go(ctl.target.clone().add(v),ctl.target.clone())};
   // Keeps your position in view while you walk
   const follow=f=>{const [x,z]=LL(...f);if(look==='pixel')go(...corner(x,z,170));else go(look==='map'?new T.Vector3(x,175,z+52):new T.Vector3(x+12,110,z+110),new T.Vector3(x,0,z))};
-  return{setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
+  /* The arrival: swing low past the campus in 3D, climb until it is seen from straight above, and let it turn into the flat map */
+  const homeOf=l=>{const o=look;look=l;const h=home();look=o;return h},ball=(p,t)=>{const v=p.clone().sub(t),d=v.length();return[d,Math.acos(v.y/d),Math.atan2(v.x,v.z)]};
+  function arrive(ms){if(arriving||still)return Promise.resolve();return new Promise(done=>{
+    fly=null;clearTimeout(rest);setLook('real');size();const far=ctl.maxDistance,near=(p,t)=>{const d=p.distanceTo(t);return[d>far?p.clone().sub(t).multiplyScalar(far/d).add(t):p,t]},A=near(...homeOf('real')),B=near(...homeOf('map')),b=ball(...A),c=ball(...B);
+    // Other campuses open low over the middle of their main buildings, however far the grounds stretch
+    const big=names.filter(q=>q.big).length>4?names.filter(q=>q.big):names,mid1=k=>big.map(q=>q.c[k]).sort((x,y)=>x-y)[big.length>>1],S=C&&big.length?new T.Vector3(mid1('x'),0,mid1('z')):A[1],a=[C?Math.min(b[0]*.5,W<700?430:360):b[0]*.62,Math.min(1.34,b[1]+.24),b[2]-1.15],[ox,oy]=api.cover(),fog=[haze.near,haze.far];
+    const at=(x,y,z,k)=>(1-k)*(1-k)*x+2*k*(1-k)*y+k*k*z,p=new T.Vector3();let t0=0,over=false,late;
+    const end=()=>{if(over)return;over=true;clearTimeout(late);removeEventListener('pointerdown',end,true);
+      // Keep the last 3D picture on top and fade it out over the map
+      R.render(scene,cam);const old=document.createElement('canvas');old.width=R.domElement.width;old.height=R.domElement.height;old.getContext('2d').drawImage(R.domElement,0,0);old.className='fading';R.domElement.after(old);old.addEventListener('animationend',()=>old.remove());setTimeout(()=>old.remove(),1500);
+      [haze.near,haze.far]=fog;arriving=null;setRes(sharp);setLook('map');cam.position.copy(B[0]);ctl.target.copy(B[1]);size();done()};
+    const step=t=>{if(over)return;t0||=t;const u=Math.min(1,(t-t0)/ms),k=u*u*u*(u*(u*6-15)+10)*.55+(1-Math.pow(1-u,2))*.45,q=[0,1,2].map(i=>at(a[i],b[i],c[i],k)),w=Math.max(0,(k-.45)/.55),e=w*w*(3-2*w);
+      p.set(at(S.x,(S.x+A[1].x)/2,B[1].x,k),0,at(S.z,(S.z+A[1].z)/2,B[1].z,k));cam.position.set(p.x+q[0]*Math.sin(q[1])*Math.sin(q[2]),q[0]*Math.cos(q[1]),p.z+q[0]*Math.sin(q[1])*Math.cos(q[2]));cam.lookAt(p);
+      cam.setViewOffset(W,H,-ox*e/2,oy*e/2,W,H);haze.near=Math.max(520,q[0]*1.35);haze.far=Math.max(1900,q[0]*4.5);pace(t);setRes(res);R.render(scene,cam);if(u===1)end();else requestAnimationFrame(step)};
+    arriving=end;late=setTimeout(end,ms+4000);addEventListener('pointerdown',end,true);requestAnimationFrame(step)})}
+  return{arrive,skip(){arriving?.()},setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
 }
