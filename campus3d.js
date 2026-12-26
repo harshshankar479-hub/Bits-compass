@@ -368,8 +368,9 @@ export function open3d(el,api){
   const settle=()=>{rest=0;if(!on)return;setRes(sharp);draw();place(true)};
   const draw=()=>look==='pixel'?pix.draw(cam,ctl.target,live,W,H,api.cover()):R.render(scene,cam);
   let fly=null,arriving=null;
+  // Moving the camera inside loop() already asks for the next frame, so ||= keeps it to one loop instead of a growing pile
   function loop(t){raf=0;if(!on||arriving)return;if(fly){const k=still?1:Math.min(1,(t-fly.t0)/1100),e=1-Math.pow(1-k,3);cam.position.lerpVectors(fly.a,fly.b,e);ctl.target.lerpVectors(fly.c,fly.d,e);if(k===1)fly=null;dirty=true}
-    const m=ctl.update();if(C){const d=cam.position.distanceTo(ctl.target);haze.near=Math.max(520,d*1.35);haze.far=Math.max(1900,d*4.5)}if(dirty||m){dirty=false;const go=m||!!fly;if(go&&look!=='pixel'){pace(t);setRes(res)}draw();place(!go);clearTimeout(rest);rest=setTimeout(settle,170);raf=requestAnimationFrame(loop)}else if(fly)raf=requestAnimationFrame(loop)}
+    const m=ctl.update();if(C){const d=cam.position.distanceTo(ctl.target);haze.near=Math.max(520,d*1.35);haze.far=Math.max(1900,d*4.5)}if(dirty||m){dirty=false;const go=m||!!fly;if(go&&look!=='pixel'){pace(t);setRes(res)}draw();place(!go);clearTimeout(rest);rest=setTimeout(settle,170);raf||=requestAnimationFrame(loop)}else if(fly)raf||=requestAnimationFrame(loop)}
   ctl.addEventListener('change',wake);ctl.addEventListener('start',()=>{fly=null});
   const go=(b,d)=>{fly={a:cam.position.clone(),b,c:ctl.target.clone(),d,t0:performance.now()};wake()};
   function size(){const w=W=el.clientWidth,h=H=el.clientHeight,[x,y]=api.cover();if(!w||!h)return;busy=api.clear();R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-x/2,y/2,w,h);cam.updateProjectionMatrix();wake()}
