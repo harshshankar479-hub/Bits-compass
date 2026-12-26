@@ -20,7 +20,7 @@ adb shell settings put global hide_error_dialogs 1; sleep 20; adb shell am broad
 adb logcat -c
 adb shell am start -n $P/.MainActivity >/dev/null; shot 1-first-open-offline 45
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 1; done; adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 15
-tapon "BITS Pilani, Goa"; for i in 1 2 3 4 5 6; do shot 1-welcome-$i 0.3; done
+tapon "BITS Pilani, Goa"; for i in $(seq -w 16); do shot 1-welcome-$i 1; done
 open "$L?campus=iit-delhi"; shot 2-iit-delhi-offline 30
 open "$L?campus=bits-goa&from=ah-4&to=library&view=3d"; shot 3-route-3d-offline 40
 tapon "Share route"; sleep 3; adb shell dumpsys activity activities | grep -qiE "Resumed.*(Chooser|Resolver)" || tapon "Share route"; shot 4-share 5; adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" >> $O/test.txt; adb shell input keyevent BACK; sleep 1
