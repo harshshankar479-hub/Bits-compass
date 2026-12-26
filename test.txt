@@ -1,0 +1,8 @@
+Internet while testing:
+connect: Network is unreachable
+Current WebView Update Service state
+    topResumedActivity=ActivityRecord{655f6a5 u0 com.android.intentresolver/.ChooserActivityLauncher t9}
+map page process 3174
+12-26 10:12:21.610   553   553 D TextToSpeechManagerPerUserService: Connected successfully to TTS engine: com.google.android.tts
+Android 11: Current WebView Update Service state
+Android 13: Current WebView Update Service state
