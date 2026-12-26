@@ -365,7 +365,17 @@ export function open3d(el,api){
   function pace(t){const g=t-lastT;lastT=t;if(g>700){skip=2;gaps=[];return}if(skip-->0||fixed)return;gaps.push(g);if(gaps.length<7)return;
     const mid=gaps.sort((a,b)=>a-b)[3];gaps=[];if(was&&mid>was*.93){res=Math.min(sharp,res/.78);fixed=true;return}was=0;
     if(mid>23&&res>low){was=mid;res=Math.max(low,res*.78);skip=2}}
-  const settle=()=>{rest=0;if(!on)return;setRes(sharp);draw();place(true)};
+  const settle=()=>{rest=0;if(!on||closed)return;setRes(sharp);draw();if(!seenOk[look]&&!R.getContext().isContextLost()){if(blank())return fail();seenOk[look]=true}place(true)};
+  /* Phones may take the graphics away, for instance while another app is open. Draw again when they come back,
+     and tell the page if they never do or if nothing can be drawn at all. */
+  let closed=false,lost=0;const seenOk={pixel:true},fail=()=>{if(!closed)api.fail?.()};
+  function blank(){const g=R.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,b=new Uint8Array(w*4),seen=new Set();for(let i=1;i<8;i++){g.readPixels(0,Math.floor(h*i/8),w,1,g.RGBA,g.UNSIGNED_BYTE,b);for(let k=0;k<b.length;k+=4)seen.add(b[k]<<16|b[k+1]<<8|b[k+2]);if(seen.size>3)return false}return true}
+  const gone=()=>{lost=0;if(closed||!R.getContext().isContextLost())return;if(document.hidden)lost=setTimeout(gone,1500);else fail()};
+  R.domElement.addEventListener('webglcontextlost',()=>{clearTimeout(lost);lost=setTimeout(gone,2500)});
+  R.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lost);lost=0;R.shadowMap.needsUpdate=true;clearTimeout(rest);rest=setTimeout(settle,300);wake()});
+  // Coming back to the page always draws a fresh picture
+  const back=()=>{if(!document.hidden){R.shadowMap.needsUpdate=true;cancelAnimationFrame(raf);raf=0;wake()}};document.addEventListener('visibilitychange',back);
+  function close(){arriving?.();closed=true;on=false;clearTimeout(lost);clearTimeout(rest);document.removeEventListener('visibilitychange',back);removeEventListener('resize',size);ctl.dispose();for(const n of[R.domElement,lab,pinBox])n.remove();el.querySelectorAll('.fading').forEach(n=>n.remove());R.dispose();R.forceContextLoss()}
   const draw=()=>look==='pixel'?pix.draw(cam,ctl.target,live,W,H,api.cover()):R.render(scene,cam);
   let fly=null,arriving=null;
   // Moving the camera inside loop() already asks for the next frame, so ||= keeps it to one loop instead of a growing pile
@@ -419,5 +429,5 @@ export function open3d(el,api){
       p.set(at(S.x,(S.x+A[1].x)/2,B[1].x,k),0,at(S.z,(S.z+A[1].z)/2,B[1].z,k));cam.position.set(p.x+q[0]*Math.sin(q[1])*Math.sin(q[2]),q[0]*Math.cos(q[1]),p.z+q[0]*Math.sin(q[1])*Math.cos(q[2]));cam.lookAt(p);
       cam.setViewOffset(W,H,-ox*e/2,oy*e/2,W,H);haze.near=Math.max(520,q[0]*1.35);haze.far=Math.max(1900,q[0]*4.5);pace(t);setRes(res);R.render(scene,cam);if(u===1)end();else requestAnimationFrame(step)};
     arriving=end;late=setTimeout(end,ms+4000);addEventListener('pointerdown',end,true);requestAnimationFrame(step)})}
-  return{arrive,skip(){arriving?.()},setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
+  return{close,arrive,skip(){arriving?.()},setSky(e){if(e===eve)return;eve=e;if(look==='pixel'){setLook(look);refresh(false)}},refresh,size,zoom,spin,follow,setLook(l){if(l===look)return;setLook(l);const [a,b]=home();fly=null;cam.position.copy(a);ctl.target.copy(b);wake()},home:()=>go(...home()),quality:()=>[res,sharp,R.info.render.calls,R.info.render.triangles],show(v){on=v;if(v){size();wake()}},shot:(p,t)=>{fly=null;cam.position.set(...p);ctl.target.set(...t);wake()},V}
 }

@@ -31,4 +31,8 @@ adb shell input keyevent BACK; shot 6-after-back 4
 tapon "Street"; shot 7-street-offline 6
 open "$L?campus=bits-goa&view=pixel"; shot 8-pixel-offline 40
 tapon "Evening"; tapon "Day"; shot 9-pixel-other-light 10
+# Leave the app, let the phone take its memory back, then return
+open "$L?campus=bits-pilani"; sleep 25; adb shell input keyevent HOME; sleep 5; adb shell am send-trim-memory $P COMPLETE; adb shell am send-trim-memory $P RUNNING_CRITICAL 2>/dev/null; sleep 20
+adb shell am start -n $P/.MainActivity >/dev/null; shot a-back-to-app 10
+R=$(adb shell ps -A | grep "sandboxed.*webview\|webview.*sandboxed" | awk '{print $2}' | head -1); echo "map page process $R" >> $O/test.txt; adb root >/dev/null 2>&1; sleep 4; adb shell kill -9 $R; shot b-map-page-closed 30
 adb logcat -d | grep -E "FATAL|campuscompass.*(Exception|crash)|CONSOLE.*(Uncaught|Error)|Connected successfully to TTS" | tail -30 >> $O/test.txt

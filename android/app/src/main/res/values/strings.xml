@@ -1,1 +1,5 @@
-<resources><string name="app_name">Campus Compass</string></resources>
+<resources>
+    <string name="app_name">Campus Compass</string>
+    <string name="too_old">Campus Compass needs a newer version of Android System WebView, the part of your phone that shows the map. Update it, then open the app again.</string>
+    <string name="update">Update WebView</string>
+</resources>

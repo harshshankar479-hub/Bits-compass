@@ -17,7 +17,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -35,6 +38,7 @@ public final class MainActivity extends ComponentActivity implements Guide.Page 
     private FrameLayout frame;
     private WebView web;
     private ActivityResultLauncher<String[]> ask;
+    private long crashed;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -79,7 +83,7 @@ public final class MainActivity extends ComponentActivity implements Guide.Page 
     private void show(String url) {
         if (web != null) { frame.removeView(web); web.destroy(); }
         web = new WebView(this);
-        web.setBackgroundColor(0xFF1A232D);
+        web.setBackgroundColor(0xFFFFC91F);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -87,6 +91,8 @@ public final class MainActivity extends ComponentActivity implements Guide.Page 
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        java.util.regex.Matcher version = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(s.getUserAgentString());
+        if (version.find() && Integer.parseInt(version.group(1)) < 85) { tooOld(); return; }
         s.setUserAgentString(s.getUserAgentString() + " CampusCompass/1.1 (https://bits-compass.vercel.app)");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -100,7 +106,7 @@ public final class MainActivity extends ComponentActivity implements Guide.Page 
                 return true;
             }
             @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap icon) { guide.rest(); }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { show(HOME); return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { again(v.getUrl()); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean tapped, Message result) {
@@ -116,6 +122,39 @@ public final class MainActivity extends ComponentActivity implements Guide.Page 
         });
         frame.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.loadUrl(url);
+    }
+
+    /** The map page was closed by the phone. Open it again, and without 3D if that happens twice in two minutes. */
+    private void again(String url) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        boolean twice = crashed != 0 && now - crashed < 120000;
+        crashed = now;
+        Uri.Builder to = Uri.parse(HOME).buildUpon();
+        Uri was = url == null ? Uri.parse(HOME) : Uri.parse(url);
+        if (was.isHierarchical()) for (String k : was.getQueryParameterNames()) if (!twice || !k.equals("view")) to.appendQueryParameter(k, was.getQueryParameter(k));
+        if (twice) to.appendQueryParameter("view", "2d");
+        show(to.build().toString());
+    }
+
+    /** Phones whose built-in browser is several years old can't run the map. Say what to do instead of showing an empty screen. */
+    private void tooOld() {
+        int edge = Math.round(24 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(edge, edge, edge, edge);
+        box.setBackgroundColor(0xFFFFC91F);
+        TextView text = new TextView(this);
+        text.setText(R.string.too_old);
+        text.setTextColor(0xFF17191C);
+        text.setTextSize(20);
+        text.setPadding(0, 0, 0, edge);
+        Button update = new Button(this);
+        update.setText(R.string.update);
+        update.setOnClickListener(b -> outside(Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview")));
+        box.addView(text);
+        box.addView(update);
+        frame.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private void outside(Uri link) {

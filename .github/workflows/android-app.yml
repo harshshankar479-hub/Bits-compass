@@ -35,6 +35,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         with: {api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash android/try.sh}
+      - name: Try an older phone (Android 11)
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with: {api-level: 30, target: google_apis, arch: x86_64, profile: pixel_4, disable-animations: false, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash android/old.sh 11}
+      - name: Try an older phone (Android 13)
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with: {api-level: 33, target: google_apis, arch: x86_64, profile: pixel_4, disable-animations: false, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: bash android/old.sh 13}
       - if: always()
         name: Save to the app-build branch
         working-directory: out

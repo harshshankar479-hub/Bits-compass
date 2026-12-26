@@ -491,12 +491,14 @@ function setSky(){const e=evening();$('sky').innerHTML=svg(e?'M12 8a4 4 0 1 0 0 
 $('sky').onclick=()=>{sky=!evening();setSky()};setInterval(()=>{if(on3&&look==='pixel'&&sky===null)setSky()},60000);
 function setLook3(l){look=l;$('three').classList.toggle('maplook',l==='map');$('three').classList.toggle('pixlook',l==='pixel');if(l==='pixel')setSky();v3?.setLook(l);showing()}
 const can3=()=>PIL||CAMP.b>=15;let outl=null;
+// The 3D picture was lost for good: build it again once, then fall back to the Street view, which needs no 3D
+let broke=0;function broken(){const v=v3,was=on3;if(!v)return;v3=null;v.close();if(++broke<2){if(was)show3(true,look,true);return}show3(false);if(was)say('The 3D views stopped working on this device, so this is the Street view. It has every place and route.')}
 async function show3(on,l=look,auto=false){if(!can3())return;
   if(!on){on3=false;v3?.show(false);$('three').hidden=true;map.invalidateSize();showing();return}
   $('three').hidden=false;on3=true;setLook3(l);
   if(!v3){if(busy3)return;busy3=true;$('load3').hidden=false;await new Promise(r=>setTimeout(r,60));
-    try{const m=await Promise.race([import('./campus3d.js?v=a02fc5ee51'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,clear:()=>[$('views'),document.querySelector('.c3'),$('sky')].map(e=>{const b=e.getBoundingClientRect();return[b.left-4,b.top-4,b.right+4,b.bottom+4]}),pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
-      icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts})});setLook3(look)}
+    try{const m=await Promise.race([import('./campus3d.js?v=4842fa368a'),new Promise((_,no)=>setTimeout(()=>no(Error('3D took too long to load')),15000))]);if(!PIL&&!outl){const r=await fetch(`campuses/${CAMP.id}.3d.json`,{cache:'no-cache'});if(!r.ok)throw Error('No building outlines');outl=await r.json()}if(!on3)return;v3=m.open3d($('three'),{campus:outl,data:()=>D,cover,dest:()=>base(to)?.n,start:()=>base(from)?.n,clear:()=>[$('views'),document.querySelector('.c3'),$('sky')].map(e=>{const b=e.getBoundingClientRect();return[b.left-4,b.top-4,b.right+4,b.bottom+4]}),pick:n=>{const p=D.places.find(p=>p.n===n);if(p)pickNext(p)},
+      icon:p=>[cat(p.c)[0],svg(cat(p.c)[1])],state:()=>({from,to,fix,route:cur?.pts}),fail:broken});setLook3(look)}
     catch(e){console.error(e);$('three').hidden=true;on3=false;map.invalidateSize();showing();if(!auto)say(location.protocol==='file:'?'The 3D view works on the website, not when the file is opened from your computer.':'The 3D view could not start on this device. The Street view has everything you need.');return}
     finally{busy3=false;$('load3').hidden=true;$('three').view=v3}}
   if(!on3)return;v3.show(true);v3.refresh(!!(from||to))}
@@ -845,7 +847,7 @@ async function welcome(){behind(true);$('ihead').focus({preventScroll:true});con
     $('ilist').onclick=e=>{const b=e.target.closest('[data-id]');if(b)pick(b.dataset.id,b.querySelector('span').firstChild.data)};$('iskip').onclick=()=>pick(HOME.id,HOME.name)})}
 async function land(){const i=$('intro'),wait=ms=>new Promise(r=>setTimeout(r,ms));if(i.hidden)return;behind(true);i.querySelector('b').textContent=CAMP.name;try{sessionStorage.setItem('campus-seen','1');localStorage.setItem('campus-name',CAMP.name)}catch{}
   const t=Date.now();while(on3&&!v3&&Date.now()-t<16000)await wait(80);await wait(Math.max(0,700-(Date.now()-t)));
-  if(on3&&v3&&look==='map'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){$('iend').onclick=()=>v3?.skip();const flight=v3.arrive(5600);i.classList.add('over');await flight}
+  if(on3&&v3&&look==='map'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){$('iend').onclick=()=>v3?.skip();try{const flight=v3.arrive(5600);i.classList.add('over');await Promise.race([flight,wait(12000)])}catch(e){console.error(e)}}
   i.classList.add('bye');document.body.classList.remove('arriving');behind(false);setTimeout(()=>{i.hidden=true;i.className='';if(on3)v3?.size()},450)}
 if(PIL){try{if(new URLSearchParams(location.search).get('campus'))localStorage.setItem(LAST,HOME.id)}catch{}addEventListener('hashchange',mode);if(INTRO==='ask')welcome().then(()=>{mode();land()});else{mode();if(INTRO)land()}}
 else{$('views').hidden=true;document.querySelector('[data-l]').closest('.lv').hidden=true;setLevel('');$('tourl').hidden=true;$('to').placeholder='A place on campus';$('offic').textContent='college';
