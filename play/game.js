@@ -48,6 +48,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&open)return shut();if(/INPUT
 addEventListener('keyup',e=>down.delete(MOVE[e.code]));addEventListener('blur',()=>down.clear());
 const stick=[0,0];{const s=$('stick'),k=s.firstElementChild,set=e=>{const b=s.getBoundingClientRect();let x=(e.clientX-b.left)/b.width*2-1,y=(e.clientY-b.top)/b.height*2-1;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick[0]=x;stick[1]=y;k.style.transform=`translate(${x*37}px,${y*37}px)`},end=()=>{stick[0]=stick[1]=0;k.style.transform=''};
   s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);set(e)};s.onpointermove=e=>{if(s.hasPointerCapture(e.pointerId))set(e)};s.onpointerup=s.onpointercancel=end}
+// Go and Brake: hold to use, with a finger, the mouse or the Space key
+const pedal=new Set();for(const[id,k]of[['gas','u'],['brake','d']]){const b=$(id),set=v=>{v?pedal.add(k):pedal.delete(k);b.classList.toggle('on',v)};
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false);b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();set(true)}};b.onkeyup=b.onblur=()=>set(false)}
+addEventListener('blur',letGo);function letGo(){pedal.clear();$('gas').classList.remove('on');$('brake').classList.remove('on')}
 // The camera looks from the south-east corner, so "up" on the screen is north-west in the world
 const toWorld=(x,y)=>[(x+y)*.7071,(-x+y)*.7071];
 
@@ -75,14 +79,14 @@ function start(track){shut();stopRace();const P=track.pts,n=P.length,road=paint(
   const s=grid(3),r=race={track,road,x:s[0],z:s[1],h,v:0,turn:0,i:s[2]-n,t0:0,phase:'ready',go:performance.now()+(calm?1200:3400),cam:h,kart:make.kart(me.look),bots:[],trail:[],stuck:0,wrong:0};folk.add(r.kart.g);
   BOTS.forEach((name,k)=>{const q=grid(k),look=random(),b={name,k:make.kart(look),p:q[2]-n,o:k%2?2.6:-2.6,pace:[.965,.9,.83][k],v:0,x:q[0],z:q[1],h};folk.add(b.k.g);r.bots.push(b)});
   const g=store('ghost-'+track.id);if(g?.path?.length){r.ghost={k:make.kart(random(),true),...g};folk.add(r.ghost.k.g)}
-  statues(false);mine.g.visible=false;document.body.classList.add('race');$('hud').hidden=false;$('quit').hidden=false;$('keys').textContent='Up to drive, left and right to steer, down to brake';drawMap();$('quit').focus({preventScroll:true});$('quit').blur()}
-function stopRace(){if(!race)return;drop(race.road);for(const k of[race.kart,...race.bots.map(b=>b.k),race.ghost?.k])if(k){k.free();folk.remove(k.g)}race=null;statues(true);mine.g.visible=true;document.body.classList.remove('race');$('hud').hidden=$('quit').hidden=true;big('');$('keys').textContent='Walk with the arrow keys';drawMap()}
+  statues(false);mine.g.visible=false;document.body.classList.add('race');$('hud').hidden=$('quit').hidden=$('pedals').hidden=false;letGo();if(matchMedia('(pointer:coarse)').matches&&!store('drove')){store('drove',1);say('Hold Go to drive. Steer with the pad on the left.')}$('keys').textContent='Up to drive, left and right to steer, down to brake';drawMap();$('quit').focus({preventScroll:true});$('quit').blur()}
+function stopRace(){if(!race)return;drop(race.road);for(const k of[race.kart,...race.bots.map(b=>b.k),race.ghost?.k])if(k){k.free();folk.remove(k.g)}race=null;statues(true);mine.g.visible=true;document.body.classList.remove('race');$('hud').hidden=$('quit').hidden=$('pedals').hidden=true;letGo();big('');$('keys').textContent='Walk with the arrow keys';drawMap()}
 $('quit').onclick=()=>{const r=race;stopRace();if(r&&!blocked(r.x,r.z,.7)){me.x=r.x;me.z=r.z}};
 let bigNow='';const big=(t,word)=>{if(bigNow===t)return;bigNow=t;$('big').textContent=t;$('big').className=word?'word':''};
 function drive(dt,now){const r=race,P=r.track.pts,n=P.length,total=n*r.track.laps;
   if(r.phase==='ready'){const left=r.go-now;if(left<=0){r.phase='on';r.t0=now;big('Go!');setTimeout(()=>{if(race===r&&r.phase==='on')big('')},900)}else big(left>3000?'':String(Math.ceil(left/1000)))}
   const on=r.phase==='on',L=Math.hypot(...stick);let gas=0,steer=0;
-  if(on){if(L>.2){const[a,b]=toWorld(stick[0]/L,stick[1]/L),w=Math.atan2(a,b),d=Math.atan2(Math.sin(w-r.h),Math.cos(w-r.h));steer=clamp(d*2.2,-1,1);gas=Math.min(1,L*1.15)}else{gas=(down.has('u')?1:0)-(down.has('d')?1:0);steer=(down.has('l')?1:0)-(down.has('r')?1:0)}}
+  if(on){gas=pedal.has('d')||down.has('d')?-1:pedal.has('u')||down.has('u')?1:0;if(L>.2){const[a,b]=toWorld(stick[0]/L,stick[1]/L),w=Math.atan2(a,b),d=Math.atan2(Math.sin(w-r.h),Math.cos(w-r.h));steer=clamp(d*2.2,-1,1)*(r.v<-.5?-1:1)}else{steer=(down.has('l')?1:0)-(down.has('r')?1:0)}}
   // Nearest point ahead on the track tells the lap, and whether you are on the road
   let bi=0,bd=1e9;const base=((r.i%n)+n)%n;for(let k=-12;k<=26;k++){const j=(base+k+n)%n,d=Math.hypot(P[j][0]-r.x,P[j][1]-r.z);if(d<bd){bd=d;bi=k}}
   const far=bd>40,off=bd>7;if(!far){r.i+=bi}r.wrong=on&&bi<0&&r.v>4?r.wrong+dt:0;
