@@ -14,7 +14,7 @@ let cover=[0,0];const D=await(await fetch('data.json')).json();let S,view;
 // No trees on the race roads, or just in front of them where they would hide the karts
 {const LL0=(a,o)=>[(o-75.587)*97940,(28.364-a)*111195],near=new Set();for(const t of TRACKS)for(const[x,z]of lay(t,D,LL0))for(let i=-3;i<=4;i++)for(let j=-3;j<=4;j++)if(Math.hypot(i-.5,j-.5)<3.6)near.add(Math.floor(x/3+i)+','+Math.floor(z/3+j));options.tree=q=>!near.has(Math.floor(q[0]/3)+','+Math.floor(q[1]/3))}
 try{view=open3d($('world'),{data:()=>D,cover:()=>cover,clear:()=>[],dest:()=>null,start:()=>null,pick(){},icon:()=>['#000',''],state:()=>({}),fail:()=>location.reload()});view.setLook('pixel')}
-catch(e){console.error(e);$('load').lastElementChild.textContent='This game needs 3D graphics, and this browser could not start them. Try another browser or turn on hardware acceleration.';throw e}
+catch(e){console.error(e);$('load').querySelector('span').textContent='This game needs 3D graphics, and this browser could not start them. Try another browser or turn on hardware acceleration.';throw e}
 S=view.stage;view.show(false);S.ctl.enabled=false;view.refresh(false);
 const {T,LL,scene}=S,make=maker(T),folk=new T.Group();scene.add(folk);
 const hour=new Date().getHours();let eve=hour<6||hour>=18;const light=()=>{view.setSky(eve);make.evening(eve);S.R.shadowMap.needsUpdate=true;$('sky').textContent=eve?'Day':'Evening';$('sky').setAttribute('aria-label',eve?'Show the campus by day':'Show the campus in the evening')};$('sky').onclick=()=>{eve=!eve;light()};light();
