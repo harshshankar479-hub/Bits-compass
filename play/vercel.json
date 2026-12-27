@@ -1,0 +1,2 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","framework":null,"buildCommand":null,"outputDirectory":".","functions":{"api/live.js":{"maxDuration":10}},"regions":["bom1"],
+"headers":[{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Permissions-Policy","value":"geolocation=(self), camera=(), microphone=()"}]}]}
