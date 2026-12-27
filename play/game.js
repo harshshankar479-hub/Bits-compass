@@ -17,7 +17,7 @@ try{view=open3d($('world'),{data:()=>D,cover:()=>cover,clear:()=>[],dest:()=>nul
 catch(e){console.error(e);$('load').querySelector('span').textContent='This game needs 3D graphics, and this browser could not start them. Try another browser or turn on hardware acceleration.';throw e}
 S=view.stage;view.show(false);S.ctl.enabled=false;view.refresh(false);
 const {T,LL,scene}=S,make=maker(T),folk=new T.Group();scene.add(folk);
-const hour=new Date().getHours();let eve=hour<6||hour>=18;const light=()=>{view.setSky(eve);make.evening(eve);S.R.shadowMap.needsUpdate=true;$('sky').textContent=eve?'Day':'Evening';$('sky').setAttribute('aria-label',eve?'Show the campus by day':'Show the campus in the evening')};$('sky').onclick=()=>{eve=!eve;light()};light();
+const hour=new Date().getHours();let eve=hour<6||hour>=18;const light=()=>{view.setSky(eve);S.R.shadowMap.needsUpdate=true;$('sky').textContent=eve?'Day':'Evening';$('sky').setAttribute('aria-label',eve?'Show the campus by day':'Show the campus in the evening')};$('sky').onclick=()=>{eve=!eve;light()};light();
 
 /* Where you can't walk: every building, drawn onto a grid of one-metre squares */
 const X0=-320,Z0=-300,GW=680,GH=1200,grid=new Uint8Array(GW*GH),low=new Float32Array(GW*GH).fill(-99);

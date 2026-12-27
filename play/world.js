@@ -88,7 +88,7 @@ void main(){vec3 a=texelFetch(c,at(vec2(0)),0).rgb;
   q=mix(q,L(vec3(1.,.74,.22)),step(.5,glow));
   q.x+=grid(gl_FragCoord.xy)*.035;float m=9.;vec3 o=vec3(0);
   for(int i=0;i<${N};i++){vec3 t=(q-pl[i])*vec3(1.,1.7,1.7);float k=dot(t,t),b=step(k,m-1e-7);m=min(m,k);o=mix(o,pr[i],b);}
-  o=mix(o,vec3(1.,.788,.122),line);o=mix(o,vec3(.09,.098,.11),ink);o=mix(o,vec3(.086,.447,.91),me);gl_FragColor=vec4(o,1.);}`});
+  o=mix(o,vec3(1.,.788,.122),line);o=mix(o,vec3(.09,.098,.11),ink);o=mix(o,vec3(.086,.447,.91),me);vec4 raw=texelFetch(c,at(vec2(0)),0);vec3 own=pow(max(mix(vec3(dot(raw.rgb,vec3(.3,.59,.11))),raw.rgb,1.35),0.),vec3(1./2.2));o=mix(o,own*vec3(.84,.82,.92),eve*step(abs(raw.a-.5),.1));gl_FragColor=vec4(o,1.);}`});
   const last=new T.ShaderMaterial({depthTest:false,vertexShader:vs,uniforms:{c:{value:P.texture},s:{value:post.uniforms.s.value},k:{value:3}},fragmentShader:'precision highp sampler2D;uniform sampler2D c;uniform vec2 s;uniform float k;void main(){gl_FragColor=vec4(texelFetch(c,min(ivec2(gl_FragCoord.xy/k),ivec2(s)-1),0).rgb,1.);}'});
   const sheet=m=>{const q=new T.Mesh(new T.PlaneGeometry(2,2),m),g=new T.Scene();q.frustumCulled=false;g.add(q);return g},S1=sheet(post),S2=sheet(last),x=new T.Vector3(),y=new T.Vector3();
   const box={w:1,h:1};

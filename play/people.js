@@ -16,10 +16,10 @@ export const random=()=>KEYS.map(k=>Math.floor(Math.random()*n(k)));
 // Anything that arrives from elsewhere is reduced to valid choices
 export const clean=a=>KEYS.map((k,i)=>{const v=Math.floor(Number(a?.[i]));return v>=0&&v<n(k)?v:0});
 export function maker(T){
-  const flat=new T.MeshBasicMaterial({vertexColors:true}),ink=new T.MeshBasicMaterial({color:'#17191c',side:T.BackSide}),soft=new T.MeshBasicMaterial({color:'#234434'}),ring=new T.MeshBasicMaterial({color:'#1672e8',side:T.DoubleSide});
+  const flat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:T.NoBlending}),ink=new T.MeshBasicMaterial({color:'#17191c',side:T.BackSide}),soft=new T.MeshBasicMaterial({color:'#234434'}),ring=new T.MeshBasicMaterial({color:'#1672e8',side:T.DoubleSide});
   const disc=new T.CircleGeometry(1,16).rotateX(-Math.PI/2),hoop=new T.RingGeometry(1.7,2.3,28).rotateX(-Math.PI/2);
   // blocks: [width, height, depth, x, y, z, colour], y is the middle
-  function solid(blocks,line=.09){const join=grow=>{const p=[],q=[],c=[],k=new T.Color();for(const b of blocks){const g=new T.BoxGeometry(b[0]+grow*2,b[1]+grow*2,b[2]+grow*2).toNonIndexed(),a=g.attributes.position.array;const nn=g.attributes.normal.array;k.set(b[6]);for(let i=0;i<a.length;i+=3){p.push(a[i]+b[3],a[i+1]+b[4],a[i+2]+b[5]);const f=nn[i+1]>.5?1.12:nn[i+1]<-.5?.5:nn[i+2]>.5?1:nn[i+2]<-.5?.72:.82;c.push(k.r*f,k.g*f,k.b*f)}q.push(...g.attributes.normal.array);g.dispose()}
+  function solid(blocks,line=.09){const join=grow=>{const p=[],q=[],c=[],k=new T.Color();for(const b of blocks){const g=new T.BoxGeometry(b[0]+grow*2,b[1]+grow*2,b[2]+grow*2).toNonIndexed(),a=g.attributes.position.array;const nn=g.attributes.normal.array;k.set(b[6]);/* the picture strengthens colours by 1.35, so soften them first and they come out as chosen */const l=k.r*.3+k.g*.59+k.b*.11;for(const q of['r','g','b'])k[q]=l+(k[q]-l)/1.35;for(let i=0;i<a.length;i+=3){p.push(a[i]+b[3],a[i+1]+b[4],a[i+2]+b[5]);const f=nn[i+1]>.5?1.12:nn[i+1]<-.5?.5:nn[i+2]>.5?1:nn[i+2]<-.5?.72:.82;c.push(k.r*f,k.g*f,k.b*f)}q.push(...g.attributes.normal.array);g.dispose()}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));if(!grow)g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g};
     const g=new T.Group();g.add(new T.Mesh(join(0),flat),new T.Mesh(join(line),ink));return g}
   const pivot=(blocks,x,y,z=0)=>{const g=solid(blocks);g.position.set(x,y,z);return g};
@@ -54,5 +54,4 @@ export function maker(T){
     const body=solid([[2,.5,4.2,0,.75,0,c],[1.5,.4,1.1,0,1.05,1.6,c],[2.3,.18,.5,0,.65,2.3,dark],[1.6,1,.3,0,1.45,-1.25,dark],[2.4,.16,.6,0,1.75,-2,c],[.18,.6,.3,-.8,1.4,-2,dark],[.18,.6,.3,.8,1.4,-2,dark],[1.1,1,.7,0,1.6,-.7,v.topc],[.28,.3,1,-.62,1.7,-.05,v.topc],[.28,.3,1,.62,1.7,-.05,v.topc],[.9,.16,.16,0,1.65,.5,dark],...headBlocks(v,2.75).map(b=>[b[0],b[1],b[2],b[3],b[4],b[5]-.7,b[6]])]);
     const wheels=[[-1.15,1.35],[1.15,1.35],[-1.15,-1.35],[1.15,-1.35]].map(([x,z])=>pivot([[.5,.95,.95,0,0,0,'#34405c'],[.56,.4,.4,0,0,0,'#b9c6cf']],x,.5,z)),shade=new T.Mesh(disc,soft);shade.scale.set(1.7,1,2.6);shade.position.y=.09;g.add(body,...wheels,shade);
     return{g,step(dt,speed,turn){for(const w of wheels)w.rotation.x+=speed*dt/1.2;wheels[0].rotation.y=wheels[1].rotation.y=turn*.4;body.rotation.z=turn*Math.min(1,speed/25)*.09;body.position.y=speed>1?Math.sin(performance.now()/40)*.02:0},free:()=>free(g)}}
-  // Evening light would swallow dark clothes and skin, so characters are lit a little more then
-  return{person,kart,evening:e=>flat.color.setScalar(e?2.1:1)}}
+  return{person,kart}}
