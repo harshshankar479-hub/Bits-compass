@@ -22,7 +22,7 @@ export default async function handler(q,s){s.setHeader('cache-control','no-store
   if(q.method!=='POST')return bad(405,'Use POST.');if(!URL_||!TOKEN)return s.status(503).json({off:true});
   try{const b=typeof q.body==='string'?JSON.parse(q.body):q.body||{};if(!/^[0-9a-f]{48}$/.test(b.key||''))return bad(400,'Reload the page and try again.');
     // The key never leaves this function: others only see an id made from it, so nobody can pose as somebody else
-    const id=createHash('sha256').update('pixel-pilani:'+b.key).digest('hex').slice(0,16);let name=text(b.name,14);if(name.length<2||RUDE.test(name))name='Someone';
+    const id=createHash('sha256').update('rotunda-rush:'+b.key).digest('hex').slice(0,16);let name=text(b.name,14);if(name.length<2||RUDE.test(name))name='Someone';
     const look=Array.isArray(b.look)?b.look.slice(0,11).map(v=>Math.floor(num(v,0,20))):[];
     if(b.op==='score'||b.op==='board'){if(!Object.hasOwn(MIN,b.track))return bad(400,'That race does not exist.');const K=['lb:'+b.track,'lbn:'+b.track];
       if(b.op==='score'){const ms=Math.round(num(b.ms,0,3600000));if(ms<MIN[b.track])return bad(400,'That time is faster than a kart can go.');const[r]=await run(SCORE,[...K,'r:s:'+id],[id,ms,name]);return s.json({rank:r<0?0:r+1})}

@@ -1,4 +1,4 @@
-# Pixel Pilani
+# Rotunda Rush
 
 Walk a pixel version of the BITS Pilani campus with your own avatar, race on its roads, and chat with a private group.
 
